@@ -1,0 +1,14 @@
+# Core runtime dependencies (local & QCS8550)
+numpy>=1.24.0
+opencv-python>=4.8.0
+onnxruntime>=1.16.0
+PyYAML>=6.0
+
+# Model export, quantization & evaluation (host PC)
+# torch>=2.1.0
+# torchvision>=0.16.0
+# ultralytics>=8.1.0
+# onnx>=1.15.0
+# onnxsim>=0.4.33
+# qai-hub>=0.20.0
+# scipy>=1.11.0

@@ -1,0 +1,71 @@
+# Pipeline configuration for Real-Time Indoor Multi-Camera Tracking & ReID on QCS8550
+
+dataset:
+  name: epfl_lab_6p
+  root_dir: data/epfl_lab_6p
+  cameras:
+    - id: c0
+      source: data/epfl_lab_6p/6p-c0.avi
+    - id: c1
+      source: data/epfl_lab_6p/6p-c1.avi
+    - id: c2
+      source: data/epfl_lab_6p/6p-c2.avi
+    - id: c3
+      source: data/epfl_lab_6p/6p-c3.avi
+  calibration_file: data/epfl_lab_6p/calibration-6p.txt
+  gt_file: data/epfl_lab_6p/gt_lab_6p.txt
+  stream_backend: auto  # auto | gstreamer | opencv
+  fps: 25.0
+
+models:
+  detector:
+    name: yolov8n
+    onnx_path: models/yolov8n_640.onnx
+    qnn_fp16_path: models/yolov8n_fp16.bin
+    qnn_int8_path: models/yolov8n_int8.bin
+    input_size: [640, 640]  # [H, W]
+    person_class_id: 0
+    conf_threshold: 0.35
+    iou_threshold: 0.45
+  reid:
+    name: osnet_x0_25
+    onnx_path: models/osnet_x0_25_256x128.onnx
+    qnn_fp16_path: models/osnet_x0_25_fp16.bin
+    qnn_int8_path: models/osnet_x0_25_int8.bin
+    input_size: [256, 128]  # [H, W]
+    embedding_dim: 512
+
+runtime:
+  backend: qnn_htp_int8  # onnx_cpu | qnn_htp_fp16 | qnn_htp_int8
+  qairt_sdk_root: /opt/qcom/qairt-new/qairt/2.48.0.260626
+  qnn_lib_dir: /opt/qcom/qairt-new/qairt/2.48.0.260626/lib/aarch64-oe-linux-gcc11.2
+  qnn_dsp_dir: /opt/qcom/qairt-new/qairt/2.48.0.260626/lib/hexagon-v73/unsigned
+  qnn_fallback_lib_dir: /home/hkt/qnn_2.47_lib
+  qnn_fallback_dsp_dir: /home/hkt/qnn_2.47_dsp
+  qnn_runner_lib: cpp/qnn_engine/build/libqnn_runner.so
+  htp_perf_mode: burst
+  onnx_threads: 4
+
+tracker:
+  track_high_thresh: 0.50
+  track_low_thresh: 0.15
+  new_track_thresh: 0.55
+  match_thresh: 0.80
+  track_buffer: 30
+  min_box_area: 100
+
+reid:
+  cosine_match_thresh: 0.62
+  ema_alpha: 0.25
+  adaptive_interval_frames: 15  # Re-extract ReID every K frames per active track
+  reextract_on_new_track: true
+  reextract_on_reappear: true
+  max_gallery_age_sec: 120.0
+  min_crop_height: 48
+  min_crop_width: 24
+
+output:
+  dir: outputs
+  timeline_json: outputs/timeline.json
+  demo_video: outputs/demo_2x2.mp4
+  results_dir: results

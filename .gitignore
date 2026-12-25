@@ -1,0 +1,50 @@
+# Data and videos
+data/
+*.avi
+*.mp4
+*.mkv
+*.mov
+
+# Model weights and compiled binaries
+models/*.pt
+models/*.pth
+models/*.onnx
+models/*.onnx.data
+models/*.bin
+models/*.dlc
+models/*.engine
+models/*.plan
+models/*.tflite
+
+# Keep directory placeholders if any
+!models/.gitkeep
+!results/.gitkeep
+
+# Outputs and temporary artifacts
+outputs/
+*.npy
+*.raw
+*.log
+
+# Build artifacts
+cpp/qnn_engine/build/
+build/
+dist/
+*.so
+*.o
+*.a
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
