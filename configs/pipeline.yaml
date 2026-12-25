@@ -36,7 +36,9 @@ models:
     embedding_dim: 512
 
 runtime:
-  backend: qnn_htp_int8  # onnx_cpu | qnn_htp_fp16 | qnn_htp_int8
+  backend: qnn_htp_int8  # default fallback: onnx_cpu | qnn_htp_fp16 | qnn_htp_int8
+  detector_backend: qnn_htp_fp16  # Best QCS8550 latency+accuracy (9.25 ms E2E, IoU 0.9936)
+  reid_backend: qnn_htp_int8  # Best QCS8550 VTCM+throughput (1.68 ms raw / 0.59 MB, cos 0.9927)
   qairt_sdk_root: /opt/qcom/qairt-new/qairt/2.48.0.260626
   qnn_lib_dir: /opt/qcom/qairt-new/qairt/2.48.0.260626/lib/aarch64-oe-linux-gcc11.2
   qnn_dsp_dir: /opt/qcom/qairt-new/qairt/2.48.0.260626/lib/hexagon-v73/unsigned
@@ -63,9 +65,12 @@ reid:
   max_gallery_age_sec: 120.0
   min_crop_height: 48
   min_crop_width: 24
+  use_homography: true
+  homography_max_dist_cells: 12.0
 
 output:
   dir: outputs
   timeline_json: outputs/timeline.json
+  timeline_db: outputs/timeline.db
   demo_video: outputs/demo_2x2.mp4
   results_dir: results

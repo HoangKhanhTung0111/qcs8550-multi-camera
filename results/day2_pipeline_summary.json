@@ -1,0 +1,101 @@
+{
+  "stream_backend": "gstreamer",
+  "detector_backend": "qnn_htp_fp16",
+  "reid_backend": "qnn_htp_int8",
+  "use_homography": true,
+  "num_cameras": 4,
+  "start_frame": 500,
+  "processed_sync_frames": 500,
+  "processed_camera_frames": 2000,
+  "wall_elapsed_s": 21.818,
+  "timings_per_sync_step_ms": {
+    "decode_ms": 0.559,
+    "detect_4cam_ms": 37.517,
+    "track_4cam_ms": 1.412,
+    "reid_adaptive_ms": 0.973,
+    "assoc_ms": 0.169,
+    "total_ms": 40.742
+  },
+  "throughput": {
+    "sync_fps": 24.54,
+    "aggregate_stream_fps": 98.18
+  },
+  "peak_rss_mb": 182.68,
+  "reid_stats": {
+    "num_global_ids": 11,
+    "cross_cam_ids": 5,
+    "same_cam_collisions": 0,
+    "cameras_per_id": {
+      "1": [
+        "c0",
+        "c3"
+      ],
+      "2": [
+        "c0",
+        "c1"
+      ],
+      "3": [
+        "c1"
+      ],
+      "4": [
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "5": [
+        "c0",
+        "c1",
+        "c2"
+      ],
+      "6": [
+        "c2"
+      ],
+      "7": [
+        "c3"
+      ],
+      "8": [
+        "c3"
+      ],
+      "9": [
+        "c1",
+        "c2"
+      ],
+      "10": [
+        "c3"
+      ],
+      "11": [
+        "c0"
+      ]
+    },
+    "reid_extractions": 307,
+    "total_observations": 4286,
+    "reid_skip_ratio": 0.9284
+  },
+  "outputs": {
+    "timeline_json": "outputs/timeline.json",
+    "timeline_db": "outputs/timeline.db",
+    "num_segments": 22,
+    "sample_query_global_id": 1,
+    "sample_query_appearances": [
+      {
+        "camera_id": "c0",
+        "local_track_id": 1,
+        "start_frame": 500,
+        "end_frame": 999,
+        "start_ts": 20.0,
+        "end_ts": 39.96,
+        "num_boxes": 487
+      },
+      {
+        "camera_id": "c3",
+        "local_track_id": 3,
+        "start_frame": 625,
+        "end_frame": 999,
+        "start_ts": 25.0,
+        "end_ts": 39.96,
+        "num_boxes": 361
+      }
+    ]
+  }
+}
