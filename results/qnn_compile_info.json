@@ -34,6 +34,13 @@
       "size_bytes": 621448,
       "size_mb": 0.59,
       "vtcm_spill_bytes": 0
+    },
+    "yolov8n_int8_w8a8.bin": {
+      "precision": "w8a8_split_head",
+      "source_dlc": "models/yolov8n_split_w8a8.dlc",
+      "size_bytes": 3767648,
+      "size_mb": 3.59,
+      "vtcm_spill_bytes": 0
     }
   },
   "notes": "YOLOv8n W8A8 collapsed output0 scores (shared scale with [0..640] box coords); upgraded YOLOv8n to W8A16 (IoU 0.9922/0.9554 vs FP32). OSNet-x0.25 uses W8A8 (cos_vs_fp32 > 0.989)."
