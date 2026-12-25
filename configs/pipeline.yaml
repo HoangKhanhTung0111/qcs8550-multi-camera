@@ -57,7 +57,7 @@ tracker:
   min_box_area: 100
 
 reid:
-  cosine_match_thresh: 0.62
+  cosine_match_thresh: 0.55
   ema_alpha: 0.25
   adaptive_interval_frames: 15  # Re-extract ReID every K frames per active track
   reextract_on_new_track: true
@@ -66,7 +66,7 @@ reid:
   min_crop_height: 48
   min_crop_width: 24
   use_homography: true
-  homography_max_dist_cells: 12.0
+  homography_max_dist_cells: 6.5
 
 output:
   dir: outputs

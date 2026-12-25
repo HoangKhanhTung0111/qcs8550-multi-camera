@@ -1,0 +1,505 @@
+{
+  "generated_at": "2026-12-25T15:14:31.226121+00:00",
+  "dataset": "epfl_lab_6p",
+  "stream_backend": "gstreamer",
+  "start_frame": 0,
+  "end_frame": 2954,
+  "num_gt_keyframes": 115,
+  "max_dist_cells": 6.0,
+  "runs": [
+    {
+      "key": "npu_fp16_reid_w8a8_geo",
+      "label": "NPU FP16 Det + W8A8 ReID + Homography",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 34.83,
+        "DetA": 60.48,
+        "AssA": 20.1,
+        "LocA": 80.31,
+        "IDF1": 42.06,
+        "IDP": 39.85,
+        "IDR": 44.54,
+        "MOTA": 72.48,
+        "Precision": 88.16,
+        "Recall": 98.53,
+        "TP": 469,
+        "FP": 63,
+        "FN": 7,
+        "IDSW": 61,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.56,
+        "num_gt_ids": 6,
+        "num_pred_ids": 25,
+        "cross_cam_ids": 29
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_fp16",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 130.894,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.63,
+          "detect_4cam_ms": 38.142,
+          "track_4cam_ms": 1.838,
+          "reid_adaptive_ms": 1.523,
+          "assoc_ms": 1.981,
+          "total_ms": 44.276
+        },
+        "throughput": {
+          "sync_fps": 22.59,
+          "aggregate_stream_fps": 90.34
+        },
+        "peak_rss_mb": 208.53,
+        "reid_stats": {
+          "num_global_ids": 34,
+          "cross_cam_ids": 29,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c2"
+            ],
+            "20": [
+              "c2"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c1"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "25": [
+              "c1",
+              "c2"
+            ],
+            "26": [
+              "c2"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1"
+            ],
+            "30": [
+              "c0"
+            ],
+            "31": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "32": [
+              "c1",
+              "c3"
+            ],
+            "33": [
+              "c2",
+              "c3"
+            ],
+            "34": [
+              "c0",
+              "c1"
+            ]
+          },
+          "reid_extractions": 2830,
+          "total_observations": 37926,
+          "reid_skip_ratio": 0.9254
+        }
+      }
+    },
+    {
+      "key": "npu_fp16_reid_w8a8_app_only",
+      "label": "NPU FP16 Det + W8A8 ReID (Appearance Only)",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 16.47,
+        "DetA": 32.65,
+        "AssA": 8.37,
+        "LocA": 78.81,
+        "IDF1": 19.47,
+        "IDP": 15.06,
+        "IDR": 27.52,
+        "MOTA": -34.03,
+        "Precision": 50.34,
+        "Recall": 92.02,
+        "TP": 438,
+        "FP": 432,
+        "FN": 38,
+        "IDSW": 168,
+        "Frag": 21,
+        "mean_loc_err_cells": 1.75,
+        "num_gt_ids": 6,
+        "num_pred_ids": 38,
+        "cross_cam_ids": 23
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_fp16",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": false,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 125.92,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.605,
+          "detect_4cam_ms": 38.045,
+          "track_4cam_ms": 1.872,
+          "reid_adaptive_ms": 1.542,
+          "assoc_ms": 0.353,
+          "total_ms": 42.589
+        },
+        "throughput": {
+          "sync_fps": 23.48,
+          "aggregate_stream_fps": 93.92
+        },
+        "peak_rss_mb": 275.37,
+        "reid_stats": {
+          "num_global_ids": 48,
+          "cross_cam_ids": 23,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c2"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0"
+            ],
+            "14": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c2"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c2"
+            ],
+            "19": [
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c2"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0"
+            ],
+            "23": [
+              "c3"
+            ],
+            "24": [
+              "c3"
+            ],
+            "25": [
+              "c2"
+            ],
+            "26": [
+              "c0"
+            ],
+            "27": [
+              "c2"
+            ],
+            "28": [
+              "c2"
+            ],
+            "29": [
+              "c0"
+            ],
+            "30": [
+              "c2"
+            ],
+            "31": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "32": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "33": [
+              "c1",
+              "c3"
+            ],
+            "34": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "35": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "36": [
+              "c1"
+            ],
+            "37": [
+              "c1"
+            ],
+            "38": [
+              "c3"
+            ],
+            "39": [
+              "c1"
+            ],
+            "40": [
+              "c0",
+              "c2"
+            ],
+            "41": [
+              "c0",
+              "c1"
+            ],
+            "42": [
+              "c2"
+            ],
+            "43": [
+              "c0"
+            ],
+            "44": [
+              "c2"
+            ],
+            "45": [
+              "c1"
+            ],
+            "46": [
+              "c2",
+              "c3"
+            ],
+            "47": [
+              "c0"
+            ],
+            "48": [
+              "c3"
+            ]
+          },
+          "reid_extractions": 2830,
+          "total_observations": 37926,
+          "reid_skip_ratio": 0.9254
+        }
+      }
+    }
+  ]
+}

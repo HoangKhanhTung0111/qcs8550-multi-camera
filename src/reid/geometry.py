@@ -80,21 +80,35 @@ def parse_epfl_calibration(calib_path: str | Path) -> Dict[str, CameraCalibratio
 
 
 class HomographyProjector:
-    """Projects 2D bounding-box footpoints onto the calibrated indoor floor grid."""
+    """Projects 2D bounding-box footpoints onto the calibrated indoor floor grid.
+
+    EPFL calibration-6p.txt homographies map image pixels onto a 360x360 ground canvas;
+    gt_lab_6p.txt discretizes that canvas into a 56x56 grid, so outputs are scaled by
+    (grid_w / plane_w, grid_h / plane_h).
+    """
 
     def __init__(
         self,
         calibrations: Dict[str, CameraCalibration],
         grid_size: Tuple[int, int] = (56, 56),
-        margin: float = 10.0,
+        plane_size: Tuple[float, float] = (360.0, 360.0),
+        margin: float = 2.5,
     ):
         self.calibrations = calibrations
-        self.grid_w, self.grid_h = grid_size
-        self.margin = margin
+        self.grid_w, self.grid_h = float(grid_size[0]), float(grid_size[1])
+        self.plane_w, self.plane_h = float(plane_size[0]), float(plane_size[1])
+        self.scale_x = self.grid_w / self.plane_w
+        self.scale_y = self.grid_h / self.plane_h
+        self.margin = float(margin)
 
     @classmethod
-    def from_file(cls, calib_path: str | Path, grid_size: Tuple[int, int] = (56, 56)) -> "HomographyProjector":
-        return cls(parse_epfl_calibration(calib_path), grid_size=grid_size)
+    def from_file(
+        cls,
+        calib_path: str | Path,
+        grid_size: Tuple[int, int] = (56, 56),
+        plane_size: Tuple[float, float] = (360.0, 360.0),
+    ) -> "HomographyProjector":
+        return cls(parse_epfl_calibration(calib_path), grid_size=grid_size, plane_size=plane_size)
 
     def project_footpoint(self, cam_id: str, xyxy: np.ndarray) -> Optional[np.ndarray]:
         calib = self.calibrations.get(cam_id)
@@ -105,8 +119,8 @@ class HomographyProjector:
         vec = calib.h_ground @ np.array([cx, by, 1.0], dtype=np.float64)
         if abs(vec[2]) < 1e-6:
             return None
-        gx = vec[0] / vec[2]
-        gy = vec[1] / vec[2]
+        gx = (vec[0] / vec[2]) * self.scale_x
+        gy = (vec[1] / vec[2]) * self.scale_y
         if (
             not np.isfinite(gx)
             or not np.isfinite(gy)
@@ -129,8 +143,10 @@ class HomographyProjector:
         calib = self.calibrations.get(cam_id)
         if calib is None or calib.h_head_inv is None:
             return None
-        p_foot = calib.h_ground_inv @ np.array([gx, gy, 1.0], dtype=np.float64)
-        p_head = calib.h_head_inv @ np.array([gx, gy, 1.0], dtype=np.float64)
+        px = gx / self.scale_x
+        py = gy / self.scale_y
+        p_foot = calib.h_ground_inv @ np.array([px, py, 1.0], dtype=np.float64)
+        p_head = calib.h_head_inv @ np.array([px, py, 1.0], dtype=np.float64)
         if abs(p_foot[2]) < 1e-6 or abs(p_head[2]) < 1e-6:
             return None
         fx, fy = p_foot[0] / p_foot[2], p_foot[1] / p_foot[2]

@@ -223,7 +223,9 @@ class MultiCameraEngine:
                 for cam_id in self.cam_ids:
                     for tr in tracks_by_cam[cam_id]:
                         key = (cam_id, tr.track_id)
-                        gid = gid_map[key]
+                        gid = gid_map.get(key)
+                        if gid is None:
+                            continue
                         self.timeline.record(
                             global_id=gid,
                             camera_id=cam_id,
