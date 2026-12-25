@@ -1,0 +1,40 @@
+{
+  "qairt_sdk_version": "2.48.0.260626",
+  "dsp_arch": "v73",
+  "soc": "QCS8550",
+  "calibration_samples": {
+    "yolov8n": 60,
+    "osnet_x0_25": 100
+  },
+  "models": {
+    "yolov8n_int8.bin": {
+      "precision": "w8a16",
+      "source_dlc": "models/yolov8n_int8.dlc",
+      "size_bytes": 3927336,
+      "size_mb": 3.75,
+      "vtcm_spill_bytes": 0
+    },
+    "yolov8n_fp16.bin": {
+      "precision": "fp16",
+      "source_dlc": "models/yolov8n_fp32.dlc",
+      "size_bytes": 8088872,
+      "size_mb": 7.71,
+      "vtcm_spill_bytes": 7835648
+    },
+    "osnet_x0_25_fp16.bin": {
+      "precision": "fp16",
+      "source_dlc": "models/osnet_x0_25_fp32.dlc",
+      "size_bytes": 1211272,
+      "size_mb": 1.16,
+      "vtcm_spill_bytes": 0
+    },
+    "osnet_x0_25_int8.bin": {
+      "precision": "w8a8",
+      "source_dlc": "models/osnet_x0_25_int8.dlc",
+      "size_bytes": 621448,
+      "size_mb": 0.59,
+      "vtcm_spill_bytes": 0
+    }
+  },
+  "notes": "YOLOv8n W8A8 collapsed output0 scores (shared scale with [0..640] box coords); upgraded YOLOv8n to W8A16 (IoU 0.9922/0.9554 vs FP32). OSNet-x0.25 uses W8A8 (cos_vs_fp32 > 0.989)."
+}
