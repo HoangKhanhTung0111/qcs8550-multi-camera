@@ -18,8 +18,8 @@ flowchart LR
     end
 
     subgraph NPU["Edge AI Inference (QCS8550 Hexagon HTP v73 / C++ libqnn_runner.so)"]
-        DET["YOLOv8n (640x640)<br/>FP16 / INT8"]
-        REID["OSNet-x0.25 (256x128)<br/>FP16 / INT8 (512-d)"]
+        DET["YOLOv8n Split-Head (640x640)<br/>W8A8 (0 MB spill) / FP16 / W8A16"]
+        REID["OSNet-x0.25 (256x128)<br/>W8A8 (512-d, 0 MB spill)"]
     end
 
     subgraph Tracking["Tracking & Cross-Camera ReID"]
@@ -49,10 +49,11 @@ flowchart LR
 | Inference Base | `src/inference/base.py` | Defines `BaseDetector` and `BaseReIDExtractor` ABCs plus shared letterbox, YOLOv8 NMS (class 0 = person), ReID preprocessing, and L2 normalization. |
 | ONNX Backend | `src/inference/onnx_backend.py` | CPU FP32 reference backend using `onnxruntime`. |
 | QNN Backend | `src/inference/qnn_backend.py` | `ctypes` wrapper around `cpp/qnn_engine/build/libqnn_runner.so` executing QNN HTP v73 context binaries (`.bin`). |
-| C++ QNN Engine | `cpp/qnn_engine/` | Dynamic `dlopen` loader for `libQnnHtp.so` & `libQnnSystem.so`, persistent I/O buffers, HTP `BURST` mode, and automatic float32 ↔ quantized tensor conversion. |
-| Single-Cam Tracker | `src/tracking/` | Per-camera `ByteTrack` maintaining local track IDs with Kalman filtering *(Day 2)*. |
-| Cross-Cam ReID | `src/reid/` | `GlobalReIDManager` with EMA embedding gallery, adaptive extraction trigger, and spatio-temporal gating *(Day 2)*. |
-| Timeline Export | `src/pipeline/` | Produces unified cross-camera trajectories ready for Track 2 VLM/RAG search *(Day 2)*. |
+| C++ QNN Engine | `cpp/qnn_engine/` | Dynamic `dlopen` loader for `libQnnHtp.so` & `libQnnSystem.so`, persistent I/O buffers, HTP `BURST` mode, ARM NEON auto-vectorized quant/dequant, and zero-overhead `qnn_runner_infer_u8` fast-path for quantized image inputs. |
+| Single-Cam Tracker | `src/tracking/` | Per-camera `ByteTrack` maintaining local track IDs with Kalman filtering and pure-NumPy Hungarian solver. |
+| Cross-Cam ReID | `src/reid/` | `GlobalReIDManager` with multi-view floor-plane clustering, velocity gating, EMA embedding gallery, and adaptive extraction trigger. |
+| Eval Metrics | `src/eval/metrics.py` | Pure-NumPy HOTA, DetA, AssA, LocA, IDF1, MOTA, and IDSW evaluator. |
+| Timeline Export | `src/pipeline/timeline_store.py` | Produces unified cross-camera trajectories (JSON + indexed SQLite) ready for Track 2 VLM/RAG search. |
 
 ## Track-2 Ready Unified Trajectory Timeline Schema
 
