@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T15:14:31.226121+00:00",
+  "generated_at": "2026-12-25T18:18:53.195773+00:00",
   "dataset": "epfl_lab_6p",
   "stream_backend": "gstreamer",
   "start_frame": 0,
@@ -7,6 +7,247 @@
   "num_gt_keyframes": 115,
   "max_dist_cells": 6.0,
   "runs": [
+    {
+      "key": "npu_w8a8_split_reid_w8a8_geo",
+      "label": "NPU Full-INT8 (W8A8 Split Det + W8A8 ReID) + Homography",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 31.53,
+        "DetA": 60.24,
+        "AssA": 16.58,
+        "LocA": 80.31,
+        "IDF1": 35.66,
+        "IDP": 33.9,
+        "IDR": 37.61,
+        "MOTA": 75.42,
+        "Precision": 88.64,
+        "Recall": 98.32,
+        "TP": 468,
+        "FP": 60,
+        "FN": 8,
+        "IDSW": 49,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.57,
+        "num_gt_ids": 6,
+        "num_pred_ids": 22,
+        "cross_cam_ids": 30
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 62.347,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.511,
+          "detect_4cam_ms": 16.179,
+          "track_4cam_ms": 1.566,
+          "reid_adaptive_ms": 1.208,
+          "assoc_ms": 1.49,
+          "total_ms": 21.078
+        },
+        "throughput": {
+          "sync_fps": 47.44,
+          "aggregate_stream_fps": 189.77
+        },
+        "peak_rss_mb": 193.55,
+        "reid_stats": {
+          "num_global_ids": 33,
+          "cross_cam_ids": 30,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1"
+            ],
+            "18": [
+              "c0",
+              "c2"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "25": [
+              "c2"
+            ],
+            "26": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "30": [
+              "c2",
+              "c3"
+            ],
+            "31": [
+              "c0",
+              "c1"
+            ],
+            "32": [
+              "c2"
+            ],
+            "33": [
+              "c2"
+            ]
+          },
+          "reid_extractions": 2822,
+          "total_observations": 37540,
+          "reid_skip_ratio": 0.9248
+        }
+      }
+    },
     {
       "key": "npu_fp16_reid_w8a8_geo",
       "label": "NPU FP16 Det + W8A8 ReID + Homography",
@@ -42,20 +283,20 @@
         "start_frame": 0,
         "processed_sync_frames": 2955,
         "processed_camera_frames": 11820,
-        "wall_elapsed_s": 130.894,
+        "wall_elapsed_s": 130.261,
         "timings_per_sync_step_ms": {
-          "decode_ms": 0.63,
-          "detect_4cam_ms": 38.142,
-          "track_4cam_ms": 1.838,
-          "reid_adaptive_ms": 1.523,
-          "assoc_ms": 1.981,
-          "total_ms": 44.276
+          "decode_ms": 0.597,
+          "detect_4cam_ms": 38.026,
+          "track_4cam_ms": 1.811,
+          "reid_adaptive_ms": 1.455,
+          "assoc_ms": 2.013,
+          "total_ms": 44.066
         },
         "throughput": {
-          "sync_fps": 22.59,
-          "aggregate_stream_fps": 90.34
+          "sync_fps": 22.69,
+          "aggregate_stream_fps": 90.77
         },
-        "peak_rss_mb": 208.53,
+        "peak_rss_mb": 270.82,
         "reid_stats": {
           "num_global_ids": 34,
           "cross_cam_ids": 29,
@@ -279,20 +520,20 @@
         "start_frame": 0,
         "processed_sync_frames": 2955,
         "processed_camera_frames": 11820,
-        "wall_elapsed_s": 125.92,
+        "wall_elapsed_s": 125.981,
         "timings_per_sync_step_ms": {
-          "decode_ms": 0.605,
-          "detect_4cam_ms": 38.045,
-          "track_4cam_ms": 1.872,
-          "reid_adaptive_ms": 1.542,
-          "assoc_ms": 0.353,
-          "total_ms": 42.589
+          "decode_ms": 0.618,
+          "detect_4cam_ms": 38.147,
+          "track_4cam_ms": 1.865,
+          "reid_adaptive_ms": 1.466,
+          "assoc_ms": 0.35,
+          "total_ms": 42.614
         },
         "throughput": {
-          "sync_fps": 23.48,
-          "aggregate_stream_fps": 93.92
+          "sync_fps": 23.47,
+          "aggregate_stream_fps": 93.87
         },
-        "peak_rss_mb": 275.37,
+        "peak_rss_mb": 303.18,
         "reid_stats": {
           "num_global_ids": 48,
           "cross_cam_ids": 23,

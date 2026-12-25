@@ -14,6 +14,7 @@ from .base import (
     BaseReIDExtractor,
     Detection,
     l2_normalize,
+    letterbox,
     postprocess_yolov8_persons,
     preprocess_reid_crop,
     preprocess_yolo,
@@ -79,6 +80,15 @@ class QNNRunner:
         ]
         self.lib.qnn_runner_infer.restype = ctypes.c_int
 
+        self.lib.qnn_runner_infer_u8.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
+            ctypes.c_int,
+            ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
+            ctypes.c_int,
+        ]
+        self.lib.qnn_runner_infer_u8.restype = ctypes.c_int
+
         self.lib.qnn_runner_destroy.argtypes = [ctypes.c_void_p]
         self.lib.qnn_runner_destroy.restype = None
 
@@ -136,6 +146,17 @@ class QNNRunner:
             raise RuntimeError(f"qnn_runner_infer failed with status {rc}")
         return self._output_buffers
 
+    def infer_u8(self, input_tensor: np.ndarray) -> List[np.ndarray]:
+        arr = np.ascontiguousarray(input_tensor, dtype=np.uint8)
+        in_info = self.input_infos[0]
+        if arr.size != in_info.num_elements:
+            raise ValueError(f"Input element mismatch: got {arr.size} ({arr.shape}), expected {in_info.num_elements} ({in_info.dims})")
+        in_ptrs = (ctypes.POINTER(ctypes.c_uint8) * 1)(arr.ctypes.data_as(ctypes.POINTER(ctypes.c_uint8)))
+        rc = self.lib.qnn_runner_infer_u8(self._handle, in_ptrs, 1, self._out_ptrs, len(self._output_buffers))
+        if rc != 0:
+            raise RuntimeError(f"qnn_runner_infer_u8 failed with status {rc}")
+        return self._output_buffers
+
     def close(self) -> None:
         if getattr(self, "_handle", None):
             self.lib.qnn_runner_destroy(self._handle)
@@ -175,15 +196,33 @@ class QNNDetector(BaseDetector):
             enable_burst=enable_burst,
         )
         self.expected_in_dims = self.runner.input_infos[0].dims
+        in_info = self.runner.input_infos[0]
+        # Direct uint8 fast path when graph input is UFIXED_POINT_8 with scale=1/255, offset=0
+        self._use_u8_fastpath = (
+            in_info.data_type == 0x0408
+            and in_info.offset == 0
+            and abs(in_info.scale - (1.0 / 255.0)) < 1e-4
+        )
+        self._is_nhwc = len(self.expected_in_dims) == 4 and self.expected_in_dims[-1] == 3 and self.expected_in_dims[1] != 3
 
-    def predict_raw(self, input_tensor: np.ndarray) -> np.ndarray:
+    def predict_raw(self, input_tensor: np.ndarray):
         adapted = _adapt_nchw_to_runner(input_tensor, self.expected_in_dims)
         outs = self.runner.infer(adapted)
-        return outs[0]
+        return outs[0] if len(outs) == 1 else outs
 
     def detect(self, bgr_frame: np.ndarray) -> List[Detection]:
-        inp, scale, pad_x, pad_y = preprocess_yolo(bgr_frame, self.input_size)
-        raw = self.predict_raw(inp)
+        if self._use_u8_fastpath:
+            lb, scale, pad_x, pad_y = letterbox(bgr_frame, self.input_size)
+            rgb = lb[:, :, ::-1]  # BGR -> RGB view
+            if self._is_nhwc:
+                arr = np.ascontiguousarray(rgb[None, ...], dtype=np.uint8)
+            else:
+                arr = np.ascontiguousarray(np.transpose(rgb, (2, 0, 1))[None, ...], dtype=np.uint8)
+            outs = self.runner.infer_u8(arr)
+            raw = outs[0] if len(outs) == 1 else outs
+        else:
+            inp, scale, pad_x, pad_y = preprocess_yolo(bgr_frame, self.input_size)
+            raw = self.predict_raw(inp)
         return postprocess_yolov8_persons(
             raw,
             scale=scale,
@@ -217,10 +256,10 @@ class QNNReIDExtractor(BaseReIDExtractor):
         )
         self.expected_in_dims = self.runner.input_infos[0].dims
 
-    def predict_raw(self, input_tensor: np.ndarray) -> np.ndarray:
+    def predict_raw(self, input_tensor: np.ndarray):
         adapted = _adapt_nchw_to_runner(input_tensor, self.expected_in_dims)
         outs = self.runner.infer(adapted)
-        return outs[0]
+        return outs[0] if len(outs) == 1 else outs
 
     def extract(self, bgr_crop: np.ndarray) -> np.ndarray:
         inp = preprocess_reid_crop(bgr_crop, self.input_size)

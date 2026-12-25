@@ -158,6 +158,7 @@ def main() -> int:
     parser.add_argument("--yolo-act-bitwidth", type=int, default=8, choices=[8, 16])
     parser.add_argument("--skip-convert", action="store_true")
     parser.add_argument("--only-yolo-int8", action="store_true")
+    parser.add_argument("--only-yolo-split-w8a8", action="store_true")
     args = parser.parse_args()
 
     arch = "aarch64-oe-linux-gcc11.2"
@@ -167,7 +168,66 @@ def main() -> int:
     lib_dir = sdk / "lib" / arch
 
     yolo_onnx = sanitize_onnx_value_info(args.models_dir / "yolov8n_640.onnx")
+    yolo_split_onnx = args.models_dir / "yolov8n_640_split.onnx"
     reid_onnx = sanitize_onnx_value_info(args.models_dir / "osnet_x0_25_256x128.onnx")
+
+    if args.only_yolo_split_w8a8:
+        split_fp32_dlc = args.models_dir / "yolov8n_split_fp32.dlc"
+        split_w8a8_dlc = args.models_dir / "yolov8n_split_w8a8.dlc"
+        run_cmd(
+            [
+                args.qairt_python,
+                str(bin_dir / "qairt-converter"),
+                "--input_network", str(yolo_split_onnx),
+                "--source_model_input_shape", "images", "1,3,640,640",
+                "--output_path", str(split_fp32_dlc),
+            ],
+            env,
+            "CONVERT:yolov8n_split",
+        )
+        yolo_list = (args.calib_dir / "yolo_list.txt").resolve()
+        if not yolo_list.exists():
+            raise RuntimeError(f"Missing calibration list: {yolo_list}")
+        run_cmd(
+            [
+                args.qairt_python,
+                str(bin_dir / "qairt-quantizer"),
+                "--input_dlc", str(split_fp32_dlc),
+                "--input_list", str(yolo_list),
+                "--output_dlc", str(split_w8a8_dlc),
+                "--weights_bitwidth", "8",
+                "--act_bitwidth", "8",
+                "--use_per_channel_quantization",
+            ],
+            env,
+            "QUANT:yolov8n_split_w8a8",
+        )
+        out_bin = args.models_dir / "yolov8n_int8_w8a8.bin"
+        ctx_out = run_cmd(
+            [
+                str(bin_dir / "qnn-context-binary-generator"),
+                "--backend", str(lib_dir / "libQnnHtp.so"),
+                "--dlc_path", str(split_w8a8_dlc),
+                "--output_dir", str(args.models_dir),
+                "--binary_file", out_bin.stem,
+            ],
+            env,
+            "CTX:yolov8n_int8_w8a8.bin",
+        )
+        m_spill = re.search(r"spill_bytes=(\d+)", ctx_out)
+        spill = int(m_spill.group(1)) if m_spill else 0
+        meta = json.loads(args.results_json.read_text(encoding="utf-8")) if args.results_json.exists() else {}
+        models_meta = meta.setdefault("models", {})
+        models_meta["yolov8n_int8_w8a8.bin"] = {
+            "precision": "w8a8_split_head",
+            "source_dlc": str(split_w8a8_dlc),
+            "size_bytes": out_bin.stat().st_size,
+            "size_mb": round(out_bin.stat().st_size / (1024 * 1024), 2),
+            "vtcm_spill_bytes": spill,
+        }
+        args.results_json.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(f"[OK] Built {out_bin} ({models_meta['yolov8n_int8_w8a8.bin']['size_mb']:.2f} MB, spill_bytes={spill})")
+        return 0
 
     yolo_fp32_dlc = args.models_dir / "yolov8n_fp32.dlc"
     reid_fp32_dlc = args.models_dir / "osnet_x0_25_fp32.dlc"

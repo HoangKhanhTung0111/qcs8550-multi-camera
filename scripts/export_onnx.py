@@ -145,7 +145,56 @@ def export_yolov8n(models_dir: Path) -> Path:
     print(f"[OK] Exported {onnx_out} | output shape={out.shape}")
     if tuple(out.shape) != (1, 84, 8400):
         raise RuntimeError(f"Unexpected YOLOv8n output shape: {out.shape}")
+    export_yolov8n_split_head(onnx_out, models_dir / "yolov8n_640_split.onnx")
     return onnx_out
+
+
+def export_yolov8n_split_head(base_onnx: Path, out_onnx: Path) -> Path:
+    """Remove final Concat(boxes, scores) so W8A8 quantization gets independent scales for [0..640] boxes and [0..1] scores."""
+    from onnx import TensorProto, helper
+
+    model = onnx.load(str(base_onnx))
+    graph = model.graph
+
+    # Find final Concat node producing 'output0'
+    concat_idx = -1
+    for i, node in enumerate(graph.node):
+        if node.op_type == "Concat" and "output0" in node.output:
+            concat_idx = i
+            break
+    if concat_idx < 0:
+        raise RuntimeError("Could not find final Concat node producing 'output0'.")
+
+    concat_node = graph.node[concat_idx]
+    if len(concat_node.input) != 2:
+        raise RuntimeError(f"Expected 2 inputs to final Concat, got {list(concat_node.input)}")
+    boxes_name, scores_name = concat_node.input[0], concat_node.input[1]
+    del graph.node[concat_idx]
+
+    del graph.output[:]
+    graph.output.append(helper.make_tensor_value_info(boxes_name, TensorProto.FLOAT, [1, 4, 8400]))
+    graph.output.append(helper.make_tensor_value_info(scores_name, TensorProto.FLOAT, [1, 80, 8400]))
+
+    io_names = {t.name for t in graph.input} | {t.name for t in graph.output}
+    kept_vi = [vi for vi in graph.value_info if vi.name not in io_names]
+    del graph.value_info[:]
+    graph.value_info.extend(kept_vi)
+
+    onnx.checker.check_model(model)
+    onnx.save(model, str(out_onnx))
+
+    # Numerical equivalence check vs original single-output ONNX
+    dummy = np.random.default_rng(42).random((1, 3, 640, 640), dtype=np.float32)
+    sess_orig = ort.InferenceSession(str(base_onnx), providers=["CPUExecutionProvider"])
+    ref_out = sess_orig.run(None, {sess_orig.get_inputs()[0].name: dummy})[0]
+    sess_split = ort.InferenceSession(str(out_onnx), providers=["CPUExecutionProvider"])
+    outs = sess_split.run(None, {sess_split.get_inputs()[0].name: dummy})
+    rejoined = np.concatenate([outs[0], outs[1]], axis=1)
+    max_diff = float(np.max(np.abs(ref_out - rejoined)))
+    print(f"[OK] Exported split-head {out_onnx} | shapes={[o.shape for o in outs]} | max_diff={max_diff:.2e}")
+    if max_diff > 1e-5:
+        raise RuntimeError(f"Split-head equivalence check failed: max_diff={max_diff}")
+    return out_onnx
 
 
 def export_osnet(models_dir: Path) -> Path:

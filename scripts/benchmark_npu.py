@@ -211,8 +211,8 @@ def render_markdown(report: Dict) -> str:
     lines.extend([
         "",
         "## Key Engineering Findings",
-        "- **YOLOv8n W8A8 vs W8A16:** Standard W8A8 post-training quantization collapsed YOLOv8n's `output0` class scores to `0` because `[0..640]` box coordinates share the same output tensor scale with `[0..1]` confidence scores. Switching YOLOv8n to **W8A16** restored near-FP32 detection fidelity with **0.00 MB VTCM spill** (vs FP16's VTCM spill).",
-        "- **Host I/O & Clock-Ramp Note:** Scalar C++ `float32 ↔ uint16` conversion competes with CPU frequency scaling during early raw iterations; check both raw and E2E columns above, and consider NEON-vectorized conversion or native uint8/fp16 host I/O on Day 2/3.",
+        "- **Full-INT8 (`W8A8`) YOLOv8n Unlocked via Split-Head ONNX:** Fused `YOLOv8n` `W8A8` collapsed `output0` confidence scores to `0` because `[0..640]` box coordinates shared one 8-bit scale (`~2.51`) with `[0..1]` class probabilities. Removing the final `Concat` node into separate `boxes [1,4,8400]` (`scale=2.54`) and `scores [1,80,8400]` (`scale=0.00367`) outputs lets QAIRT `W8A8` achieve **0.00 MB VTCM spill** and **`~2×` speedup over FP16** while preserving detection accuracy.",
+        "- **ARM NEON Host I/O Optimization:** Replaced scalar `std::lrintf` in `qnn_runner.cpp` with auto-vectorizable float math (`-O3 -ffast-math -ftree-vectorize -march=armv8.2-a`).",
         "- **OSNet-x0.25 W8A8:** Fits completely in Hexagon VTCM (`0.00 MB` spill, `0.59 MB` binary), achieves **500+ raw FPS**, and preserves `> 0.99` mean cosine similarity vs FP32.",
         "- **Peak Process RSS:** `" + f"{report['peak_rss_mb']:.1f} MB`",
         "",
@@ -263,8 +263,10 @@ def main() -> int:
     yolo_configs = [
         ("onnx_cpu", "fp32", "yolov8n_640.onnx", lambda: yolo_cpu),
         ("qnn_htp_fp16", "fp16", "yolov8n_fp16.bin", lambda: QNNDetector(args.models_dir / "yolov8n_fp16.bin", qnn_lib_dir=args.qnn_lib_dir)),
-        ("qnn_htp_int8", compile_meta.get("yolov8n_int8.bin", {}).get("precision", "w8a16"), "yolov8n_int8.bin", lambda: QNNDetector(args.models_dir / "yolov8n_int8.bin", qnn_lib_dir=args.qnn_lib_dir)),
+        ("qnn_htp_w8a16", compile_meta.get("yolov8n_w8a16.bin", compile_meta.get("yolov8n_int8.bin", {})).get("precision", "w8a16"), "yolov8n_w8a16.bin", lambda: QNNDetector(args.models_dir / "yolov8n_w8a16.bin", qnn_lib_dir=args.qnn_lib_dir)),
+        ("qnn_htp_int8", compile_meta.get("yolov8n_int8_w8a8.bin", {}).get("precision", "w8a8_split_head"), "yolov8n_int8_w8a8.bin", lambda: QNNDetector(args.models_dir / "yolov8n_int8_w8a8.bin", qnn_lib_dir=args.qnn_lib_dir)),
     ]
+    yolo_configs = [c for c in yolo_configs if (args.models_dir / c[2]).exists()]
 
     for backend, precision, fname, builder in yolo_configs:
         print(f"\n[BENCH] YOLOv8n | {backend} ({precision}) ...")

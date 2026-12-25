@@ -43,10 +43,11 @@ class ONNXDetector(BaseDetector):
         self.person_class_id = person_class_id
         self.session = _create_cpu_session(model_path, num_threads=num_threads)
         self.input_name = self.session.get_inputs()[0].name
-        self.output_name = self.session.get_outputs()[0].name
+        self.output_names = [o.name for o in self.session.get_outputs()]
 
-    def predict_raw(self, input_tensor: np.ndarray) -> np.ndarray:
-        return self.session.run([self.output_name], {self.input_name: input_tensor})[0]
+    def predict_raw(self, input_tensor: np.ndarray):
+        outs = self.session.run(self.output_names, {self.input_name: input_tensor})
+        return outs[0] if len(outs) == 1 else outs
 
     def detect(self, bgr_frame: np.ndarray) -> List[Detection]:
         inp, scale, pad_x, pad_y = preprocess_yolo(bgr_frame, self.input_size)
@@ -74,10 +75,11 @@ class ONNXReIDExtractor(BaseReIDExtractor):
         self.input_size = tuple(input_size)
         self.session = _create_cpu_session(model_path, num_threads=num_threads)
         self.input_name = self.session.get_inputs()[0].name
-        self.output_name = self.session.get_outputs()[0].name
+        self.output_names = [o.name for o in self.session.get_outputs()]
 
-    def predict_raw(self, input_tensor: np.ndarray) -> np.ndarray:
-        return self.session.run([self.output_name], {self.input_name: input_tensor})[0]
+    def predict_raw(self, input_tensor: np.ndarray):
+        outs = self.session.run(self.output_names, {self.input_name: input_tensor})
+        return outs[0] if len(outs) == 1 else outs
 
     def extract(self, bgr_crop: np.ndarray) -> np.ndarray:
         inp = preprocess_reid_crop(bgr_crop, self.input_size)

@@ -201,11 +201,11 @@ void populateManagedTensor(const Qnn_Tensor_t& src, ManagedTensor& dst) {
     }
 }
 
-void encodeFloatToBuffer(const float* src, ManagedTensor& dst) {
+void encodeFloatToBuffer(const float* __restrict__ src, ManagedTensor& dst) {
     const uint64_t n = dst.info.num_elements;
     const auto dt = static_cast<Qnn_DataType_t>(dst.info.data_type);
     const float scale = dst.info.scale;
-    const int32_t offset = dst.info.offset;
+    const float f_offset = static_cast<float>(dst.info.offset);
     const float inv_scale = (scale != 0.0f) ? (1.0f / scale) : 1.0f;
 
     switch (dt) {
@@ -213,39 +213,47 @@ void encodeFloatToBuffer(const float* src, ManagedTensor& dst) {
             std::memcpy(dst.raw_buffer.data(), src, n * sizeof(float));
             break;
         case QNN_DATATYPE_FLOAT_16: {
-            auto* out = reinterpret_cast<uint16_t*>(dst.raw_buffer.data());
+            auto* __restrict__ out = reinterpret_cast<uint16_t*>(dst.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) out[i] = float32ToFloat16(src[i]);
             break;
         }
         case QNN_DATATYPE_UFIXED_POINT_8: {
-            auto* out = dst.raw_buffer.data();
+            uint8_t* __restrict__ out = dst.raw_buffer.data();
             for (uint64_t i = 0; i < n; ++i) {
-                int32_t q = static_cast<int32_t>(std::lrintf(src[i] * inv_scale)) - offset;
-                out[i] = static_cast<uint8_t>(std::clamp(q, 0, 255));
+                float scaled = src[i] * inv_scale - f_offset;
+                float rounded = scaled + (scaled >= 0.0f ? 0.5f : -0.5f);
+                float clamped = std::min(255.0f, std::max(0.0f, rounded));
+                out[i] = static_cast<uint8_t>(clamped);
             }
             break;
         }
         case QNN_DATATYPE_SFIXED_POINT_8: {
-            auto* out = reinterpret_cast<int8_t*>(dst.raw_buffer.data());
+            int8_t* __restrict__ out = reinterpret_cast<int8_t*>(dst.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) {
-                int32_t q = static_cast<int32_t>(std::lrintf(src[i] * inv_scale)) - offset;
-                out[i] = static_cast<int8_t>(std::clamp(q, -128, 127));
+                float scaled = src[i] * inv_scale - f_offset;
+                float rounded = scaled + (scaled >= 0.0f ? 0.5f : -0.5f);
+                float clamped = std::min(127.0f, std::max(-128.0f, rounded));
+                out[i] = static_cast<int8_t>(clamped);
             }
             break;
         }
         case QNN_DATATYPE_UFIXED_POINT_16: {
-            auto* out = reinterpret_cast<uint16_t*>(dst.raw_buffer.data());
+            uint16_t* __restrict__ out = reinterpret_cast<uint16_t*>(dst.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) {
-                int32_t q = static_cast<int32_t>(std::lrintf(src[i] * inv_scale)) - offset;
-                out[i] = static_cast<uint16_t>(std::clamp(q, 0, 65535));
+                float scaled = src[i] * inv_scale - f_offset;
+                float rounded = scaled + (scaled >= 0.0f ? 0.5f : -0.5f);
+                float clamped = std::min(65535.0f, std::max(0.0f, rounded));
+                out[i] = static_cast<uint16_t>(clamped);
             }
             break;
         }
         case QNN_DATATYPE_SFIXED_POINT_16: {
-            auto* out = reinterpret_cast<int16_t*>(dst.raw_buffer.data());
+            int16_t* __restrict__ out = reinterpret_cast<int16_t*>(dst.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) {
-                int32_t q = static_cast<int32_t>(std::lrintf(src[i] * inv_scale)) - offset;
-                out[i] = static_cast<int16_t>(std::clamp(q, -32768, 32767));
+                float scaled = src[i] * inv_scale - f_offset;
+                float rounded = scaled + (scaled >= 0.0f ? 0.5f : -0.5f);
+                float clamped = std::min(32767.0f, std::max(-32768.0f, rounded));
+                out[i] = static_cast<int16_t>(clamped);
             }
             break;
         }
@@ -255,46 +263,46 @@ void encodeFloatToBuffer(const float* src, ManagedTensor& dst) {
     }
 }
 
-void decodeBufferToFloat(const ManagedTensor& src, float* dst) {
+void decodeBufferToFloat(const ManagedTensor& src, float* __restrict__ dst) {
     const uint64_t n = src.info.num_elements;
     const auto dt = static_cast<Qnn_DataType_t>(src.info.data_type);
     const float scale = src.info.scale;
-    const int32_t offset = src.info.offset;
+    const float f_offset = static_cast<float>(src.info.offset);
 
     switch (dt) {
         case QNN_DATATYPE_FLOAT_32:
             std::memcpy(dst, src.raw_buffer.data(), n * sizeof(float));
             break;
         case QNN_DATATYPE_FLOAT_16: {
-            const auto* in = reinterpret_cast<const uint16_t*>(src.raw_buffer.data());
+            const uint16_t* __restrict__ in = reinterpret_cast<const uint16_t*>(src.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) dst[i] = float16ToFloat32(in[i]);
             break;
         }
         case QNN_DATATYPE_UFIXED_POINT_8: {
-            const auto* in = src.raw_buffer.data();
+            const uint8_t* __restrict__ in = src.raw_buffer.data();
             for (uint64_t i = 0; i < n; ++i) {
-                dst[i] = (static_cast<int32_t>(in[i]) + offset) * scale;
+                dst[i] = (static_cast<float>(in[i]) + f_offset) * scale;
             }
             break;
         }
         case QNN_DATATYPE_SFIXED_POINT_8: {
-            const auto* in = reinterpret_cast<const int8_t*>(src.raw_buffer.data());
+            const int8_t* __restrict__ in = reinterpret_cast<const int8_t*>(src.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) {
-                dst[i] = (static_cast<int32_t>(in[i]) + offset) * scale;
+                dst[i] = (static_cast<float>(in[i]) + f_offset) * scale;
             }
             break;
         }
         case QNN_DATATYPE_UFIXED_POINT_16: {
-            const auto* in = reinterpret_cast<const uint16_t*>(src.raw_buffer.data());
+            const uint16_t* __restrict__ in = reinterpret_cast<const uint16_t*>(src.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) {
-                dst[i] = (static_cast<int32_t>(in[i]) + offset) * scale;
+                dst[i] = (static_cast<float>(in[i]) + f_offset) * scale;
             }
             break;
         }
         case QNN_DATATYPE_SFIXED_POINT_16: {
-            const auto* in = reinterpret_cast<const int16_t*>(src.raw_buffer.data());
+            const int16_t* __restrict__ in = reinterpret_cast<const int16_t*>(src.raw_buffer.data());
             for (uint64_t i = 0; i < n; ++i) {
-                dst[i] = (static_cast<int32_t>(in[i]) + offset) * scale;
+                dst[i] = (static_cast<float>(in[i]) + f_offset) * scale;
             }
             break;
         }
@@ -643,6 +651,44 @@ int qnn_runner_infer(
     );
     if (err != QNN_SUCCESS) {
         std::fprintf(stderr, "[qnn_runner] graphExecute failed: 0x%lx\n", static_cast<unsigned long>(err));
+        return -3;
+    }
+
+    for (size_t i = 0; i < state->outputs.size(); ++i) {
+        decodeBufferToFloat(state->outputs[i], outputs[i]);
+    }
+    return 0;
+}
+
+int qnn_runner_infer_u8(
+    void* handle,
+    const uint8_t** inputs,
+    int num_inputs,
+    float** outputs,
+    int num_outputs
+) {
+    if (!handle || !inputs || !outputs) return -1;
+    auto* state = static_cast<QnnRunnerState*>(handle);
+    if (static_cast<size_t>(num_inputs) != state->inputs.size() ||
+        static_cast<size_t>(num_outputs) != state->outputs.size()) {
+        return -2;
+    }
+
+    for (size_t i = 0; i < state->inputs.size(); ++i) {
+        std::memcpy(state->inputs[i].raw_buffer.data(), inputs[i], state->inputs[i].info.num_elements);
+    }
+
+    Qnn_ErrorHandle_t err = state->qnn.graphExecute(
+        state->graph_handle,
+        state->qnn_inputs.data(),
+        static_cast<uint32_t>(state->qnn_inputs.size()),
+        state->qnn_outputs.data(),
+        static_cast<uint32_t>(state->qnn_outputs.size()),
+        nullptr,
+        nullptr
+    );
+    if (err != QNN_SUCCESS) {
+        std::fprintf(stderr, "[qnn_runner] graphExecute (u8) failed: 0x%lx\n", static_cast<unsigned long>(err));
         return -3;
     }
 

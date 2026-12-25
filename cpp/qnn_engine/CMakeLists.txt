@@ -23,5 +23,8 @@ target_include_directories(qnn_runner
         ${QNN_INCLUDE_DIR}
 )
 
-target_compile_options(qnn_runner PRIVATE -O3 -Wall -Wextra)
+target_compile_options(qnn_runner PRIVATE -O3 -ffast-math -ftree-vectorize -Wall -Wextra)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+    target_compile_options(qnn_runner PRIVATE -march=armv8.2-a)
+endif()
 target_link_libraries(qnn_runner PRIVATE dl pthread)

@@ -22,7 +22,8 @@ models:
     name: yolov8n
     onnx_path: models/yolov8n_640.onnx
     qnn_fp16_path: models/yolov8n_fp16.bin
-    qnn_int8_path: models/yolov8n_int8.bin
+    qnn_w8a16_path: models/yolov8n_w8a16.bin
+    qnn_int8_path: models/yolov8n_int8_w8a8.bin
     input_size: [640, 640]  # [H, W]
     person_class_id: 0
     conf_threshold: 0.35
@@ -36,9 +37,9 @@ models:
     embedding_dim: 512
 
 runtime:
-  backend: qnn_htp_int8  # default fallback: onnx_cpu | qnn_htp_fp16 | qnn_htp_int8
-  detector_backend: qnn_htp_fp16  # Best QCS8550 latency+accuracy (9.25 ms E2E, IoU 0.9936)
-  reid_backend: qnn_htp_int8  # Best QCS8550 VTCM+throughput (1.68 ms raw / 0.59 MB, cos 0.9927)
+  backend: qnn_htp_int8  # onnx_cpu | qnn_htp_fp16 | qnn_htp_int8
+  detector_backend: qnn_htp_int8  # Full-INT8 W8A8 Split-Head (5.4 ms E2E, 0 MB VTCM spill)
+  reid_backend: qnn_htp_int8  # OSNet-x0.25 W8A8 (1.68 ms raw / 0.59 MB, cos 0.9927)
   qairt_sdk_root: /opt/qcom/qairt-new/qairt/2.48.0.260626
   qnn_lib_dir: /opt/qcom/qairt-new/qairt/2.48.0.260626/lib/aarch64-oe-linux-gcc11.2
   qnn_dsp_dir: /opt/qcom/qairt-new/qairt/2.48.0.260626/lib/hexagon-v73/unsigned

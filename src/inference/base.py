@@ -52,8 +52,41 @@ def preprocess_yolo(bgr: np.ndarray, input_size: Tuple[int, int] = (640, 640)) -
     return np.ascontiguousarray(chw[None, ...]), scale, pad_x, pad_y
 
 
+def _extract_boxes_and_scores(output, person_class_id: int = 0) -> Tuple[np.ndarray, np.ndarray]:
+    """Accept either fused (1, 84, 8400) or split-head [(1, 4, 8400), (1, 80, 8400)] YOLOv8 outputs."""
+    if isinstance(output, (list, tuple)) and len(output) == 2:
+        boxes_t = None
+        scores_t = None
+        for item in output:
+            arr = np.asarray(item, dtype=np.float32)
+            if arr.ndim == 3:
+                arr = arr[0]
+            if arr.shape[0] == 4:
+                boxes_t = arr.T  # (8400, 4)
+            elif arr.shape[1] == 4:
+                boxes_t = arr
+            elif arr.shape[0] == 80:
+                scores_t = arr.T  # (8400, 80)
+            elif arr.shape[1] == 80:
+                scores_t = arr
+            else:
+                raise ValueError(f"Unexpected split-head YOLOv8 tensor shape: {arr.shape}")
+        if boxes_t is None or scores_t is None:
+            raise ValueError(f"Could not identify boxes/scores tensors from shapes: {[np.asarray(x).shape for x in output]}")
+        return boxes_t, scores_t[:, person_class_id]
+
+    preds = np.asarray(output, dtype=np.float32)
+    if preds.ndim == 3:
+        preds = preds[0]
+    if preds.shape[0] == 84 and preds.shape[1] != 84:
+        preds = preds.T  # (8400, 84)
+    elif preds.shape[1] != 84:
+        raise ValueError(f"Unexpected YOLOv8 output shape: {preds.shape}")
+    return preds[:, :4], preds[:, 4 + person_class_id]
+
+
 def postprocess_yolov8_persons(
-    output: np.ndarray,
+    output,
     scale: float,
     pad_x: float,
     pad_y: float,
@@ -62,20 +95,12 @@ def postprocess_yolov8_persons(
     conf_thresh: float = 0.35,
     iou_thresh: float = 0.45,
 ) -> List[Detection]:
-    preds = np.asarray(output, dtype=np.float32)
-    if preds.ndim == 3:
-        preds = preds[0]
-    if preds.shape[0] == 84 and preds.shape[1] != 84:
-        preds = preds.T  # (8400, 84)
-    elif preds.shape[1] != 84:
-        raise ValueError(f"Unexpected YOLOv8 output shape: {output.shape}")
-
-    scores = preds[:, 4 + person_class_id]
+    boxes_all, scores = _extract_boxes_and_scores(output, person_class_id=person_class_id)
     mask = scores >= conf_thresh
     if not np.any(mask):
         return []
 
-    boxes_cxcywh = preds[mask, :4]
+    boxes_cxcywh = boxes_all[mask]
     kept_scores = scores[mask]
     orig_h, orig_w = orig_hw
 

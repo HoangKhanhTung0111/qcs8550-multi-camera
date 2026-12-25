@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T14:47:33.859554+00:00",
+  "generated_at": "2026-12-25T18:13:30.533813+00:00",
   "device": {
     "hostname": "rov-test",
     "machine": "aarch64",
@@ -16,7 +16,7 @@
     "eval_frames": 48,
     "eval_crops": 100
   },
-  "peak_rss_mb": 192.71,
+  "peak_rss_mb": 191.82,
   "yolov8n": [
     {
       "backend": "onnx_cpu",
@@ -26,20 +26,20 @@
       "vtcm_spill_mb": 0.0,
       "latency": {
         "raw_inference": {
-          "mean_ms": 115.152,
-          "std_ms": 1.277,
-          "p50_ms": 115.222,
-          "p95_ms": 117.221,
-          "p99_ms": 118.581,
-          "fps": 8.68
+          "mean_ms": 127.934,
+          "std_ms": 1.38,
+          "p50_ms": 127.967,
+          "p95_ms": 130.227,
+          "p99_ms": 130.882,
+          "fps": 7.82
         },
         "end_to_end": {
-          "mean_ms": 132.731,
-          "std_ms": 3.244,
-          "p50_ms": 132.568,
-          "p95_ms": 137.664,
-          "p99_ms": 139.887,
-          "fps": 7.53
+          "mean_ms": 139.789,
+          "std_ms": 6.277,
+          "p50_ms": 137.346,
+          "p95_ms": 151.371,
+          "p99_ms": 162.665,
+          "fps": 7.15
         }
       },
       "speedup_vs_cpu": 1.0,
@@ -60,23 +60,23 @@
       "vtcm_spill_mb": 7.47,
       "latency": {
         "raw_inference": {
-          "mean_ms": 10.386,
-          "std_ms": 1.013,
-          "p50_ms": 10.629,
-          "p95_ms": 11.665,
-          "p99_ms": 12.042,
-          "fps": 96.28
+          "mean_ms": 10.46,
+          "std_ms": 0.87,
+          "p50_ms": 10.694,
+          "p95_ms": 11.521,
+          "p99_ms": 11.805,
+          "fps": 95.61
         },
         "end_to_end": {
-          "mean_ms": 9.251,
-          "std_ms": 0.367,
-          "p50_ms": 9.158,
-          "p95_ms": 9.794,
-          "p99_ms": 10.228,
-          "fps": 108.09
+          "mean_ms": 19.342,
+          "std_ms": 1.359,
+          "p50_ms": 19.127,
+          "p95_ms": 22.029,
+          "p99_ms": 22.935,
+          "fps": 51.7
         }
       },
-      "speedup_vs_cpu": 11.09,
+      "speedup_vs_cpu": 12.23,
       "fidelity": {
         "tp": 165,
         "fp": 0,
@@ -87,30 +87,30 @@
       }
     },
     {
-      "backend": "qnn_htp_int8",
+      "backend": "qnn_htp_w8a16",
       "precision": "w8a16",
-      "model_file": "yolov8n_int8.bin",
+      "model_file": "yolov8n_w8a16.bin",
       "model_size_mb": 3.75,
       "vtcm_spill_mb": 0.0,
       "latency": {
         "raw_inference": {
-          "mean_ms": 22.917,
-          "std_ms": 2.914,
-          "p50_ms": 23.567,
-          "p95_ms": 25.864,
-          "p99_ms": 31.666,
-          "fps": 43.63
+          "mean_ms": 18.16,
+          "std_ms": 1.785,
+          "p50_ms": 18.138,
+          "p95_ms": 20.436,
+          "p99_ms": 22.388,
+          "fps": 55.07
         },
         "end_to_end": {
-          "mean_ms": 10.612,
-          "std_ms": 0.41,
-          "p50_ms": 10.508,
-          "p95_ms": 11.278,
-          "p99_ms": 11.847,
-          "fps": 94.24
+          "mean_ms": 21.272,
+          "std_ms": 1.285,
+          "p50_ms": 21.165,
+          "p95_ms": 23.51,
+          "p99_ms": 23.808,
+          "fps": 47.01
         }
       },
-      "speedup_vs_cpu": 5.02,
+      "speedup_vs_cpu": 7.04,
       "fidelity": {
         "tp": 164,
         "fp": 0,
@@ -118,6 +118,40 @@
         "precision": 1.0,
         "recall": 0.9939,
         "mean_matched_iou": 0.9738
+      }
+    },
+    {
+      "backend": "qnn_htp_int8",
+      "precision": "w8a8_split_head",
+      "model_file": "yolov8n_int8_w8a8.bin",
+      "model_size_mb": 3.59,
+      "vtcm_spill_mb": 0.0,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 7.289,
+          "std_ms": 0.618,
+          "p50_ms": 7.52,
+          "p95_ms": 8.059,
+          "p99_ms": 8.336,
+          "fps": 137.2
+        },
+        "end_to_end": {
+          "mean_ms": 4.004,
+          "std_ms": 0.723,
+          "p50_ms": 3.77,
+          "p95_ms": 5.794,
+          "p99_ms": 5.917,
+          "fps": 249.72
+        }
+      },
+      "speedup_vs_cpu": 17.55,
+      "fidelity": {
+        "tp": 163,
+        "fp": 1,
+        "fn": 2,
+        "precision": 0.9939,
+        "recall": 0.9879,
+        "mean_matched_iou": 0.8778
       }
     }
   ],
@@ -130,20 +164,20 @@
       "vtcm_spill_mb": 0.0,
       "latency": {
         "raw_inference": {
-          "mean_ms": 8.22,
-          "std_ms": 0.195,
-          "p50_ms": 8.148,
-          "p95_ms": 8.617,
-          "p99_ms": 8.783,
-          "fps": 121.65
+          "mean_ms": 5.183,
+          "std_ms": 0.248,
+          "p50_ms": 5.233,
+          "p95_ms": 5.545,
+          "p99_ms": 5.787,
+          "fps": 192.93
         },
         "end_to_end": {
-          "mean_ms": 10.829,
-          "std_ms": 0.236,
-          "p50_ms": 10.727,
-          "p95_ms": 11.241,
-          "p99_ms": 11.417,
-          "fps": 92.35
+          "mean_ms": 6.003,
+          "std_ms": 0.244,
+          "p50_ms": 6.015,
+          "p95_ms": 6.459,
+          "p99_ms": 6.53,
+          "fps": 166.57
         }
       },
       "speedup_vs_cpu": 1.0,
@@ -163,23 +197,23 @@
       "vtcm_spill_mb": 0.0,
       "latency": {
         "raw_inference": {
-          "mean_ms": 1.422,
-          "std_ms": 0.682,
-          "p50_ms": 1.37,
-          "p95_ms": 1.93,
-          "p99_ms": 2.201,
-          "fps": 703.24
+          "mean_ms": 1.426,
+          "std_ms": 0.17,
+          "p50_ms": 1.391,
+          "p95_ms": 1.704,
+          "p99_ms": 1.896,
+          "fps": 701.15
         },
         "end_to_end": {
-          "mean_ms": 2.686,
-          "std_ms": 0.389,
-          "p50_ms": 2.544,
+          "mean_ms": 3.277,
+          "std_ms": 0.079,
+          "p50_ms": 3.263,
           "p95_ms": 3.387,
-          "p99_ms": 3.518,
-          "fps": 372.32
+          "p99_ms": 3.533,
+          "fps": 305.11
         }
       },
-      "speedup_vs_cpu": 5.78,
+      "speedup_vs_cpu": 3.63,
       "fidelity": {
         "mean_cos_vs_fp32": 0.9979,
         "min_cos_vs_fp32": 0.9951,
@@ -196,23 +230,23 @@
       "vtcm_spill_mb": 0.0,
       "latency": {
         "raw_inference": {
-          "mean_ms": 1.682,
-          "std_ms": 0.376,
-          "p50_ms": 1.646,
-          "p95_ms": 2.209,
-          "p99_ms": 2.779,
-          "fps": 594.5
+          "mean_ms": 1.338,
+          "std_ms": 0.183,
+          "p50_ms": 1.29,
+          "p95_ms": 1.716,
+          "p99_ms": 2.045,
+          "fps": 747.31
         },
         "end_to_end": {
-          "mean_ms": 2.432,
-          "std_ms": 0.735,
-          "p50_ms": 2.151,
-          "p95_ms": 4.146,
-          "p99_ms": 4.213,
-          "fps": 411.15
+          "mean_ms": 1.674,
+          "std_ms": 0.446,
+          "p50_ms": 1.713,
+          "p95_ms": 2.308,
+          "p99_ms": 3.358,
+          "fps": 597.53
         }
       },
-      "speedup_vs_cpu": 4.89,
+      "speedup_vs_cpu": 3.87,
       "fidelity": {
         "mean_cos_vs_fp32": 0.9927,
         "min_cos_vs_fp32": 0.9796,

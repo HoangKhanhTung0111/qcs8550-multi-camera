@@ -44,6 +44,18 @@ int qnn_runner_infer(
     int num_outputs
 );
 
+/**
+ * Zero-overhead fast path for uint8 quantized image input (skips float32->uint8 encoding).
+ * Outputs are still dequantized into caller-provided float32 buffers.
+ */
+int qnn_runner_infer_u8(
+    void* handle,
+    const uint8_t** inputs,
+    int num_inputs,
+    float** outputs,
+    int num_outputs
+);
+
 void qnn_runner_destroy(void* handle);
 
 #ifdef __cplusplus

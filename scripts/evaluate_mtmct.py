@@ -87,6 +87,13 @@ def main() -> int:
 
     configs: List[Dict[str, Any]] = [
         {
+            "key": "npu_w8a8_split_reid_w8a8_geo",
+            "label": "NPU Full-INT8 (W8A8 Split Det + W8A8 ReID) + Homography",
+            "det_backend": "qnn_htp_int8",
+            "reid_backend": "qnn_htp_int8",
+            "use_homography": True,
+        },
+        {
             "key": "npu_fp16_reid_w8a8_geo",
             "label": "NPU FP16 Det + W8A8 ReID + Homography",
             "det_backend": "qnn_htp_fp16",
