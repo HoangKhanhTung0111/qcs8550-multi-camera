@@ -1,0 +1,14 @@
+{
+  "id": "YOUR_KAGGLE_USERNAME/yolo11n-relu6-w4a8-qcs8550",
+  "title": "YOLO11n ReLU6 + Split-Head ONNX for QCS8550 HTP v73",
+  "code_file": "train_yolo11n_relu6_w4a8.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

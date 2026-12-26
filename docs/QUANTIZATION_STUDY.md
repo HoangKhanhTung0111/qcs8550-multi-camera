@@ -119,8 +119,27 @@ Following the Section 4 cycle breakdown, we implemented and profiled both graph-
 
 ---
 
-## 6. Next-Step Research Roadmap (GPU: Local RTX 4050 & Kaggle)
+## 6. `OSNet-x1.0 W4A8` Recovery: Data-Free CLE + Cosine-Distillation QAT (`RTX 4050 → QCS8550 HTP v73`)
 
-- **Fast local win (`NVIDIA RTX 4050 Laptop GPU`, ~5–15 min):** `AIMET CLE + AdaRound / Cosine-Loss QAT` for **`OSNet-x1.0 W4A8`** (`1.85 MB`, lifting `SQNR` from `0.6 dB → 12+ dB`).
-- **Cloud GPU win (Kaggle T4/P100 API):** `YOLO11n` **`SiLU → ReLU6`** fine-tuning + `W4A8` QAT on COCO (targets replacing `37.5%` HVX `SiLU` cycles with fused `0.3%` `ReLU` cycles).
-- **C++ / GStreamer zero-copy BGR→RGB:** Eliminate Python `lb[:, :, ::-1]` so native `NHWC`'s **`-14.8% to -17.6%` NPU speedup** translates directly into **`~200+ agg FPS`**.
+Full raw logs & evaluation script: [results/w4a8_qat_study.md](../results/w4a8_qat_study.md) | [scripts/qat_osnet_w4a8.py](../scripts/qat_osnet_w4a8.py).
+
+To eliminate any train/test leakage, we extracted `1,800` distillation crops **strictly from `EPFL 6p` frames `1850..2950`** on a local **`NVIDIA GeForce RTX 4050 Laptop GPU`** (`BN-fold max_diff = 1.45e-07`, `CLE 60 LightConv3x3 blocks max_diff = 1.27e-07`, 15-epoch Cosine + MSE distillation with STE per-channel symmetric `INT4` weights / asymmetric `INT8` activations, followed by exact snapping of all `152` Conv/Linear layers onto `[-7..+7] * s_c`), then compiled with `QAIRT 2.48` and evaluated on:
+- **Held-out `EPFL 6p` (`frames 400..1799`)**, and
+- **100% Out-of-Distribution (`OOD`) `Wildtrack 1080p` outdoor crops** (`90` crops).
+
+| Model (`256×128`, `0.00 MB` spill) | Size | Raw (ms) | Held-Out EPFL Cos | EPFL SQNR | Margin | **OOD Wildtrack Cos** | **OOD SQNR** | 4-Cam MTMCT (`MOTA / IDSW / Agg FPS`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `OSNet-x1.0 W8A8` (ref) | 2.67 MB | 0.82 | 0.9850 | 15.2 dB | +0.3368 | 0.9854 | 15.3 dB | `78.78%` / `41` / `186.8 FPS` |
+| `OSNet-x1.0 W4A8` (Naive PTQ) | 1.85 MB | 0.81 | 0.5650 | 0.6 dB | +0.1853 | 0.6216 | 1.2 dB | `79.20%` / `41` / `187.6 FPS` |
+| `OSNet-x1.0 W4A8` (Data-Free CLE) | 1.84 MB | 0.82 | 0.5725 | 0.7 dB | +0.1813 | 0.6245 | 1.2 dB | `79.41%` / `40` / `181.6 FPS` |
+| **`OSNet-x1.0 W4A8` (CLE + Cosine-QAT)** ⭐ | **1.85 MB** | **0.82** | **`0.9016` (+0.3366)** | **`7.1 dB` (+6.5)** | **`+0.2881`** | **`0.8752` (+0.2536)** | **`6.0 dB` (+4.8)** | **`79.62%` / `38` / `181.9 FPS`** |
+
+> **Key Research Takeaway:** Data-free CLE alone barely moves `W4A8` (`0.6 → 0.7 dB`), because 4-bit quantization noise in pointwise `1×1` weights dominates over inter-channel range imbalance. Adding **15 epochs of Cosine+MSE Distillation QAT with exact `INT4` grid snapping on RTX 4050** recovers **`+0.3366` held-out cosine** (`0.5650 → 0.9016`, **`+6.5 dB` SQNR**), generalizes to **100% unseen outdoor `Wildtrack 1080p`** (**`0.6216 → 0.8752`, `+4.8 dB` SQNR**), cuts binary size **`-30.7%`** (`2.67 → 1.85 MB`), and achieves the **best `MOTA` (`79.62%`) and lowest `IDSW` (`38`)** of all 4 models in end-to-end 4-camera GStreamer MTMCT.
+
+---
+
+## 7. Kaggle GPU Pipeline (`YOLO11n` `SiLU → ReLU6` + Split-Head ONNX)
+
+To eliminate the **`37.5%` unfused `SiLU` HVX bottleneck** discovered in Section 4 (requires COCO GPU fine-tuning beyond laptop VRAM), a ready-to-push Kaggle GPU job is staged under [kaggle/yolo11n_relu6_w4a8/](../kaggle/yolo11n_relu6_w4a8/README.md):
+- Replaces every `nn.SiLU` in `YOLO11n` with HTP-fusable `nn.ReLU6`, fine-tunes on GPU (`coco128.yaml` quick check or `coco.yaml` full run), and exports static Split-Head ONNX (`yolo11n_relu6_640_split.onnx`) ready for QCS8550 `QAIRT 2.48`.
+- **Next step once `~/.kaggle/kaggle.json` is configured:** `kaggle kernels push -p kaggle/yolo11n_relu6_w4a8`.

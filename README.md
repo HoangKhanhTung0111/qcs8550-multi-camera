@@ -134,6 +134,7 @@ Deep-dive ablation across **17 compiled QNN binaries** covering PTQ calibration 
 - **Per-Op HTP v73 Cycle Profiling:** Explains why `YOLO11n` (`3.29G MACs`) runs `21.8%` slower than `YOLOv8n` (`4.3G MACs`): unfused **`SiLU` activations take `37.5–38.3%`** on HVX, **`C2PSA` attention adds `9.3%`**, and **`NCHW→NHWC` input transpose burns `9.8–11.2%`** — while `OSNet-x1.0`'s fused `ReLU` runs **`88.3%` Conv on HMX (`719 µs`, `0.3%` activations)**.
 - **Task-Specific Calibration Failure Modes:** `YOLO11n` `Percentile 99.9%` collapses (`Score SQNR 0.1 dB`, `P/R=0.00`); `OSNet-x1.0` `MSE` collapses (`cos=0.6510`), whereas `Per-Channel Min-Max` achieves `cos=0.9850 / SQNR=15.2 dB / AUC=0.9800`.
 - **Silicon-Level Fixes (`NHWC` + Surgical `MPQ-Slim`):** Native `NHWC` eliminated `images_0231` (`0.0%` cycles), cutting NPU execute time **`-17.6%` (`YOLOv8n: 2,794 → 2,303 µs`)**, **`-14.8%` (`YOLO11n: 3,403 → 2,898 µs`)**, and **`-9.2%` (`OSNet-x1.0: 719 → 653 µs`)** *(while revealing Python `lb[:, :, ::-1]` negative-stride copy overhead in E2E)*. **`MPQ-Slim` (`NCHW`)** keeps `dfl/Softmax` in `INT8` (`DFL: 22.1% → 14.9%`, **`3.89 ms` E2E**, **`IoU 0.9632`**, **`MAE 0.76 px`**, `0.00 MB` spill).
+- **`OSNet-x1.0 W4A8` Recovery (`RTX 4050 → QCS8550 HTP v73`):** **BN-Fold + Data-Free CLE + 15-epoch Cosine-Distillation QAT** (`1.85 MB`, **`-30.7%` vs `W8A8`**, `0.00 MB` spill) jumped held-out EPFL cosine **`0.5650 → 0.9016` (`SQNR 0.6 → 7.1 dB`)**, generalized to **100% OOD `Wildtrack 1080p`** (**`0.6216 → 0.8752`, `SQNR 1.2 → 6.0 dB`**), and hit best 4-cam MTMCT **`MOTA 79.62%` / `IDSW 38` @ `181.9 agg FPS`** ([results/w4a8_qat_study.md](results/w4a8_qat_study.md)). Ready-to-push **Kaggle GPU pipeline** for `YOLO11n` `SiLU → ReLU6` staged at [kaggle/yolo11n_relu6_w4a8/](kaggle/yolo11n_relu6_w4a8/README.md).
 
 ---
 
@@ -166,7 +167,8 @@ qcs8550-multi-camera/
 │   ├── reid/                   # Homography projector, Adaptive ReID & GlobalReIDManager
 │   ├── eval/metrics.py         # Pure-NumPy HOTA, DetA, AssA, LocA, IDF1, MOTA, IDSW
 │   └── pipeline/               # GStreamer reader, MultiCameraEngine & JSON/SQLite store
-├── scripts/                    # Dataset, ONNX/Split-Head export, QNN compile, eval & demo
+├── scripts/                    # Dataset, ONNX/Split-Head export, QNN compile, QAT, eval & demo
+├── kaggle/yolo11n_relu6_w4a8/  # Ready-to-push Kaggle GPU job (YOLO11n SiLU->ReLU6 Split-Head)
 └── results/                    # Reproducible JSON & Markdown benchmark reports
 ```
 
