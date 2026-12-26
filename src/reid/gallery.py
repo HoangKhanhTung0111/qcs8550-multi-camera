@@ -76,6 +76,14 @@ class AdaptiveReIDPolicy:
         self._last_extracted[(cam_id, track_id)] = frame_idx
         self.reid_extractions += 1
 
+    def mark_cluster_extracted(
+        self, member_keys: List[Tuple[str, int]], frame_idx: int, num_extractions: int = 1
+    ) -> None:
+        """Record cluster-level extraction timestamp for all siblings while counting only real NPU calls."""
+        for key in member_keys:
+            self._last_extracted[key] = frame_idx
+        self.reid_extractions += max(0, int(num_extractions))
+
     @property
     def skip_ratio(self) -> float:
         if self.total_observations == 0:
@@ -106,6 +114,15 @@ class GlobalReIDManager:
         max_speed_cells_per_sec: float = 10.0,
         active_window_sec: float = 1.5,
         reentry_cosine_thresh: float = 0.70,
+        base_gate: float = 4.0,
+        max_gate: float = 10.0,
+        min_confirm_views: int = 2,
+        min_confirm_tracklet_len: int = 2,
+        allow_single_view_spawn: bool = True,
+        single_view_min_len: int = 6,
+        single_view_min_score: float = 0.60,
+        top_k_dormant: int = 10,
+        max_dormant_cands: int = 60,
     ):
         self.cosine_match_thresh = float(cosine_match_thresh)
         self.max_cost = 1.0 - self.cosine_match_thresh
@@ -120,6 +137,15 @@ class GlobalReIDManager:
         self.novelty_append_sim = float(novelty_append_sim)
         self.max_speed = float(max_speed_cells_per_sec)
         self.active_window_sec = float(active_window_sec)
+        self.base_gate = float(base_gate)
+        self.max_gate = float(max_gate)
+        self.min_confirm_views = int(min_confirm_views)
+        self.min_confirm_tracklet_len = int(min_confirm_tracklet_len)
+        self.allow_single_view_spawn = bool(allow_single_view_spawn)
+        self.single_view_min_len = int(single_view_min_len)
+        self.single_view_min_score = float(single_view_min_score)
+        self.top_k_dormant = int(top_k_dormant)
+        self.max_dormant_cands = int(max_dormant_cands)
 
         self._next_global_id = 1
         self.identities: Dict[int, GlobalIdentity] = {}
@@ -205,6 +231,111 @@ class GlobalReIDManager:
                 clusters.append(_Cluster(members=[(cam_id, tr, gp)], cameras={cam_id}, pos=gp.copy()))
         return clusters
 
+    @staticmethod
+    def _crop_quality(tr: STrack) -> float:
+        x1, y1, x2, y2 = tr.tlbr
+        area = max(1.0, float(x2 - x1) * float(y2 - y1))
+        return float(tr.score) * float(np.sqrt(area))
+
+    def select_best_view_reid_targets(
+        self,
+        tracks_by_cam: Dict[str, List[STrack]],
+        policy: AdaptiveReIDPolicy,
+        frame_idx: int,
+        max_views_per_cluster: int = 1,
+    ) -> Tuple[Set[Tuple[str, int]], Dict[Tuple[str, int], List[Tuple[str, int]]]]:
+        """Cluster-level Best-View ReID selection to eliminate redundant multi-camera NPU calls.
+
+        Calls policy.should_extract() on every track so policy.total_observations remains
+        directly comparable across strategies. Skips unconfirmed single-view clusters and
+        clusters where any member was extracted within policy.interval frames, otherwise
+        selects only the top max_views_per_cluster highest-quality eligible crop(s).
+        Returns (selected_keys, member_map_by_selected_key).
+        """
+        eligible: Set[Tuple[str, int]] = set()
+        observations: List[Tuple[str, STrack, np.ndarray]] = []
+        unprojected_eligible: Set[Tuple[str, int]] = set()
+
+        for cam_id, tracks in tracks_by_cam.items():
+            for tr in tracks:
+                key = (cam_id, tr.track_id)
+                want = policy.should_extract(cam_id, tr, frame_idx)
+                if want:
+                    eligible.add(key)
+                if self.use_homography and self.projector is not None:
+                    gp = self.projector.project_footpoint(cam_id, tr.tlbr)
+                    if gp is not None:
+                        observations.append((cam_id, tr, gp))
+                    elif want:
+                        unprojected_eligible.add(key)
+                elif want:
+                    unprojected_eligible.add(key)
+
+        if not self.use_homography or self.projector is None:
+            return eligible, {k: [k] for k in eligible}
+
+        clusters = self._cluster_multiview(observations)
+        selected: Set[Tuple[str, int]] = set()
+        if self.allow_single_view_spawn:
+            selected.update(unprojected_eligible)
+        member_map: Dict[Tuple[str, int], List[Tuple[str, int]]] = {k: [k] for k in selected}
+
+        for cl in clusters:
+            member_keys = [(c, t.track_id) for c, t, _ in cl.members]
+            is_known = any(k in self.local_to_global for k in member_keys)
+            if len(cl.members) < self.min_confirm_views and not self.allow_single_view_spawn and not is_known:
+                continue
+            recently_done = any(
+                (frame_idx - policy._last_extracted.get(k, -10**9)) < policy.interval for k in member_keys
+            )
+            if recently_done:
+                continue
+            elig_members = [m for m in cl.members if (m[0], m[1].track_id) in eligible]
+            if not elig_members:
+                continue
+            elig_members.sort(key=lambda m: self._crop_quality(m[1]), reverse=True)
+            for cam_id, tr, _ in elig_members[: max(1, int(max_views_per_cluster))]:
+                skey = (cam_id, tr.track_id)
+                selected.add(skey)
+                member_map[skey] = member_keys
+        return selected, member_map
+
+    def _build_cluster_embeddings(self, clusters: List[_Cluster]) -> Tuple[np.ndarray, np.ndarray]:
+        """Build (N_clusters, D) matrix of best available normalized embedding per cluster."""
+        n = len(clusters)
+        emb_mat = np.zeros((n, 512), dtype=np.float32)
+        has_emb = np.zeros(n, dtype=bool)
+        for i, cl in enumerate(clusters):
+            # Prefer highest crop quality member that has an embedding
+            best_q = -1.0
+            best_e: Optional[np.ndarray] = None
+            for cam_id, tr, _ in cl.members:
+                e = self.local_embeddings.get((cam_id, tr.track_id))
+                if e is not None:
+                    q = self._crop_quality(tr)
+                    if q > best_q:
+                        best_q = q
+                        best_e = e
+            if best_e is not None:
+                emb_mat[i] = best_e
+                has_emb[i] = True
+        return emb_mat, has_emb
+
+    def _cluster_recent_app_dist(self, cluster: _Cluster, identity: GlobalIdentity, base_sim: float) -> float:
+        best_sim = base_sim
+        for cam_id, tr, _ in cluster.members:
+            emb = self.local_embeddings.get((cam_id, tr.track_id))
+            if emb is None:
+                continue
+            s0 = float(np.dot(emb, identity.embedding))
+            if s0 > best_sim:
+                best_sim = s0
+            for prev in identity.recent_embeddings:
+                s = float(np.dot(emb, prev))
+                if s > best_sim:
+                    best_sim = s
+        return 1.0 - float(np.clip(best_sim, -1.0, 1.0))
+
     def _update_frame_multiview(
         self,
         ts: float,
@@ -256,32 +387,53 @@ class GlobalReIDManager:
                 assigned[key] = gid
             used_gids.add(gid)
 
-        # Stage A: Match clusters to recently active identities via velocity-predicted floor distance + ReID
+        # Precompute cluster embedding matrix once for vectorized Stage A & B BLAS matmuls
+        cl_embs, cl_has_emb = self._build_cluster_embeddings(clusters)
+
+        # Stage A: Vectorized spatial gating + appearance cost + Hungarian
         active_ids = [
             gid
             for gid, ident in self.identities.items()
             if ident.last_ground_pos is not None and 0.0 <= (ts - ident.last_seen_ts) <= self.active_window_sec
         ]
         if clusters and active_ids:
-            cost = np.full((len(clusters), len(active_ids)), INF_COST, dtype=np.float64)
-            for i, cl in enumerate(clusters):
+            n_cl, n_act = len(clusters), len(active_ids)
+            cl_pos = np.stack([cl.pos for cl in clusters], axis=0).astype(np.float64)
+            dt_vec = np.array([max(0.0, ts - self.identities[g].last_ground_ts) for g in active_ids], dtype=np.float64)
+            pred_pos = np.stack(
+                [
+                    self.identities[g].last_ground_pos + self.identities[g].velocity * min(float(dt_vec[j]), 0.4)
+                    for j, g in enumerate(active_ids)
+                ],
+                axis=0,
+            ).astype(np.float64)
+            gates = np.minimum(self.max_gate, self.base_gate + self.max_speed * dt_vec)
+            dmat = np.sqrt(np.sum((cl_pos[:, None, :] - pred_pos[None, :, :]) ** 2, axis=-1))
+
+            act_embs = np.stack([self.identities[g].embedding for g in active_ids], axis=0)
+            act_valid = np.linalg.norm(act_embs, axis=1) > 0.0
+            sim_a = cl_embs @ act_embs.T  # Single vectorized BLAS matmul
+
+            cost = np.full((n_cl, n_act), INF_COST, dtype=np.float64)
+            for i in range(n_cl):
+                cl = clusters[i]
+                passing = np.where(dmat[i] <= gates)[0]
+                if passing.size == 0:
+                    continue
                 prev_counts = Counter(
                     self.local_to_global[(cam_id, tr.track_id)]
                     for cam_id, tr, _ in cl.members
                     if (cam_id, tr.track_id) in self.local_to_global
                 )
-                for j, gid in enumerate(active_ids):
-                    ident = self.identities[gid]
-                    dt = max(0.0, ts - ident.last_ground_ts)
-                    pred_pos = ident.last_ground_pos + ident.velocity * min(dt, 0.4)
-                    d = float(np.linalg.norm(cl.pos - pred_pos))
-                    gate = min(10.0, 4.0 + self.max_speed * dt)
-                    if d > gate:
-                        continue
-                    app_dist = self._cluster_appearance_distance(cl, ident)
-                    app_term = app_dist if app_dist is not None else 0.35
-                    sticky_bonus = 0.28 * (prev_counts.get(gid, 0) / max(len(cl.members), 1))
-                    cost[i, j] = 0.60 * (d / gate) + 0.40 * app_term - sticky_bonus
+                inv_n = 1.0 / max(len(cl.members), 1)
+                for j in passing:
+                    gid = active_ids[int(j)]
+                    if cl_has_emb[i] and act_valid[j]:
+                        app_term = self._cluster_recent_app_dist(cl, self.identities[gid], float(sim_a[i, j]))
+                    else:
+                        app_term = 0.35
+                    sticky_bonus = 0.28 * (prev_counts.get(gid, 0) * inv_n)
+                    cost[i, j] = 0.60 * (dmat[i, j] / gates[j]) + 0.40 * app_term - sticky_bonus
 
             rows, cols = linear_sum_assignment(cost)
             for r, c in zip(rows, cols):
@@ -289,8 +441,8 @@ class GlobalReIDManager:
                     apply_cluster_match(clusters[int(r)], active_ids[int(c)])
                     matched_clusters.add(int(r))
 
-        # Stage B: Re-identify remaining unmatched clusters against dormant identities via ReID appearance
-        unmatched_idxs = [i for i in range(len(clusters)) if i not in matched_clusters]
+        # Stage B: Vectorized Top-K gated ReID re-entry against dormant identities
+        unmatched_idxs = [i for i in range(len(clusters)) if i not in matched_clusters and cl_has_emb[i]]
         dormant_ids = [
             gid
             for gid, ident in self.identities.items()
@@ -299,33 +451,54 @@ class GlobalReIDManager:
             and float(np.linalg.norm(ident.embedding)) > 0.0
         ]
         if unmatched_idxs and dormant_ids:
-            cost_b = np.full((len(unmatched_idxs), len(dormant_ids)), INF_COST, dtype=np.float64)
+            u_embs = cl_embs[unmatched_idxs]
+            d_embs = np.stack([self.identities[g].embedding for g in dormant_ids], axis=0)
+            sim_b = u_embs @ d_embs.T  # Single vectorized BLAS matmul
+
+            # Top-K column gating when dormant gallery exceeds cap
+            if len(dormant_ids) > self.max_dormant_cands:
+                k = min(self.top_k_dormant, len(dormant_ids))
+                top_idx = np.argpartition(sim_b, -k, axis=1)[:, -k:]
+                cand_cols = np.unique(top_idx)
+                if cand_cols.size > self.max_dormant_cands:
+                    best_scores = sim_b[:, cand_cols].max(axis=0)
+                    keep = np.argpartition(best_scores, -self.max_dormant_cands)[-self.max_dormant_cands:]
+                    cand_cols = cand_cols[keep]
+                sim_b = sim_b[:, cand_cols]
+                cand_dormant_ids = [dormant_ids[int(idx)] for idx in cand_cols]
+            else:
+                cand_dormant_ids = dormant_ids
+
+            # Refine candidate pairs with multi-prototype recent_embeddings for exact re-entry accuracy
+            cost_b = np.full((len(unmatched_idxs), len(cand_dormant_ids)), INF_COST, dtype=np.float64)
+            any_valid = False
             for row_i, ci in enumerate(unmatched_idxs):
-                app_dists_found = False
-                for j, gid in enumerate(dormant_ids):
-                    app_dist = self._cluster_appearance_distance(clusters[ci], self.identities[gid])
-                    if app_dist is not None and app_dist <= self.reentry_max_cost:
+                cl = clusters[ci]
+                for j, gid in enumerate(cand_dormant_ids):
+                    app_dist = self._cluster_recent_app_dist(cl, self.identities[gid], float(sim_b[row_i, j]))
+                    if app_dist <= self.reentry_max_cost:
                         cost_b[row_i, j] = app_dist
-                        app_dists_found = True
-                if not app_dists_found:
-                    continue
+                        any_valid = True
+            if any_valid:
+                rows, cols = linear_sum_assignment(cost_b)
+                for r, c in zip(rows, cols):
+                    if cost_b[r, c] < INF_COST * 0.5:
+                        ci = unmatched_idxs[int(r)]
+                        apply_cluster_match(clusters[ci], cand_dormant_ids[int(c)])
+                        matched_clusters.add(ci)
 
-            rows, cols = linear_sum_assignment(cost_b)
-            for r, c in zip(rows, cols):
-                if cost_b[r, c] < INF_COST * 0.5:
-                    ci = unmatched_idxs[int(r)]
-                    apply_cluster_match(clusters[ci], dormant_ids[int(c)])
-                    matched_clusters.add(ci)
-
-        # Stage C: Spawn new Global IDs only for confirmed clusters (multi-view or stable tracklet)
+        # Stage C: Spawn new Global IDs only for confirmed clusters
         for ci, cl in enumerate(clusters):
             if ci in matched_clusters:
                 continue
-            confirmed = (
-                (len(cl.members) >= 2 and any(tr.tracklet_len >= 2 for _, tr, _ in cl.members))
-                or any(tr.tracklet_len >= 6 and tr.score >= 0.60 for _, tr, _ in cl.members)
+            multi_ok = len(cl.members) >= self.min_confirm_views and any(
+                tr.tracklet_len >= self.min_confirm_tracklet_len for _, tr, _ in cl.members
             )
-            if not confirmed:
+            single_ok = self.allow_single_view_spawn and any(
+                tr.tracklet_len >= self.single_view_min_len and tr.score >= self.single_view_min_score
+                for _, tr, _ in cl.members
+            )
+            if not (multi_ok or single_ok):
                 continue
             # Seed embedding from highest-confidence member that has an embedding
             seed_emb = np.zeros(512, dtype=np.float32)

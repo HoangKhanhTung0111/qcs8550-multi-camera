@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T16:13:39.836378+00:00",
+  "generated_at": "2026-12-26T16:32:52.420345+00:00",
   "device": {
     "hostname": "rov-test",
     "machine": "aarch64",
@@ -7,7 +7,8 @@
   },
   "wildtrack_runs": [
     {
-      "label": "YOLO11n W8A8 + OSNet-x1.0 W8A8",
+      "label": "YOLO11n + OSNet-x1.0 (Before: Unoptimized)",
+      "optimized": false,
       "det_model": "yolo11n_int8_w8a8.bin",
       "reid_model": "osnet_x1_0_int8.bin",
       "dataset_stats": {
@@ -20,16 +21,16 @@
         "avg_dets_per_cam": 10.33
       },
       "timings_7cam_ms": {
-        "png_disk_decode_ms": 212.52,
-        "detect_7cam_ms": 32.08,
-        "track_7cam_ms": 5.16,
-        "reid_adaptive_ms": 33.86,
-        "assoc_ms": 21.14,
-        "compute_total_ms": 92.24
+        "png_disk_decode_ms": 227.22,
+        "detect_7cam_ms": 30.85,
+        "track_7cam_ms": 4.87,
+        "reid_adaptive_ms": 32.85,
+        "assoc_ms": 14.06,
+        "compute_total_ms": 82.63
       },
       "throughput_compute_only": {
-        "sync_fps": 10.84,
-        "agg_fps_7cam": 75.89
+        "sync_fps": 12.1,
+        "agg_fps_7cam": 84.72
       },
       "reid_skip_ratio": 0.5698,
       "reid_calls": 1289,
@@ -99,10 +100,107 @@
           "far_ghost": 326
         }
       },
-      "peak_rss_mb": 151.97
+      "peak_rss_mb": 152.68
     },
     {
-      "label": "YOLOv8n W8A8 + OSNet-x0.25 W8A8",
+      "label": "YOLO11n + OSNet-x1.0 (After: Best-View-1 + ROI + Gate)",
+      "optimized": true,
+      "det_model": "yolo11n_int8_w8a8.bin",
+      "reid_model": "osnet_x1_0_int8.bin",
+      "dataset_stats": {
+        "timesteps": 50,
+        "cameras": 7,
+        "resolution": "1920x1080",
+        "avg_gt_people_per_frame": 23.26,
+        "max_gt_people_per_frame": 40,
+        "unique_gt_ids": 70,
+        "avg_dets_per_cam": 8.37
+      },
+      "timings_7cam_ms": {
+        "png_disk_decode_ms": 220.14,
+        "detect_7cam_ms": 32.51,
+        "track_7cam_ms": 4.87,
+        "reid_adaptive_ms": 11.24,
+        "assoc_ms": 4.8,
+        "compute_total_ms": 53.41
+      },
+      "throughput_compute_only": {
+        "sync_fps": 18.72,
+        "agg_fps_7cam": 131.05
+      },
+      "reid_skip_ratio": 0.8816,
+      "reid_calls": 347,
+      "total_track_obs": 2931,
+      "metrics_at_0_5m": {
+        "eval_frames": 50,
+        "max_dist_cells": 0.5,
+        "HOTA": 14.27,
+        "DetA": 15.59,
+        "AssA": 13.32,
+        "LocA": 71.51,
+        "IDF1": 28.43,
+        "IDP": 30.02,
+        "IDR": 27.0,
+        "MOTA": -4.99,
+        "Precision": 52.58,
+        "Recall": 47.29,
+        "TP": 550,
+        "FP": 496,
+        "FN": 613,
+        "IDSW": 112,
+        "Frag": 78,
+        "mean_loc_err_cells": 0.24,
+        "num_gt_ids": 70,
+        "num_pred_ids": 35,
+        "cross_cam_ids": 35
+      },
+      "metrics_at_1_0m": {
+        "eval_frames": 50,
+        "max_dist_cells": 1.0,
+        "HOTA": 23.65,
+        "DetA": 29.26,
+        "AssA": 19.35,
+        "LocA": 77.49,
+        "IDF1": 33.86,
+        "IDP": 35.76,
+        "IDR": 32.16,
+        "MOTA": 19.09,
+        "Precision": 68.36,
+        "Recall": 61.48,
+        "TP": 715,
+        "FP": 331,
+        "FN": 448,
+        "IDSW": 162,
+        "Frag": 48,
+        "mean_loc_err_cells": 0.35,
+        "num_gt_ids": 70,
+        "num_pred_ids": 35,
+        "cross_cam_ids": 35
+      },
+      "failure_analysis_1_0m": {
+        "total_idsw": 162,
+        "idsw_breakdown": {
+          "crowd_crossing": 109,
+          "post_fn_reappear": 20,
+          "boundary_reentry": 11,
+          "other_drift": 22
+        },
+        "total_fn": 448,
+        "fn_breakdown": {
+          "occluded_crowded": 273,
+          "isolated_miss": 175
+        },
+        "total_fp": 331,
+        "fp_breakdown": {
+          "multiview_split_duplicate": 140,
+          "far_ghost": 191
+        }
+      },
+      "peak_rss_mb": 153.75
+    },
+    {
+      "label": "YOLOv8n + OSNet-x0.25 (After: Best-View-1 + ROI + Gate)",
+      "optimized": true,
       "det_model": "yolov8n_int8_w8a8.bin",
       "reid_model": "osnet_x0_25_int8.bin",
       "dataset_stats": {
@@ -112,225 +210,225 @@
         "avg_gt_people_per_frame": 23.26,
         "max_gt_people_per_frame": 40,
         "unique_gt_ids": 70,
-        "avg_dets_per_cam": 13.09
+        "avg_dets_per_cam": 10.73
       },
       "timings_7cam_ms": {
-        "png_disk_decode_ms": 210.43,
-        "detect_7cam_ms": 28.9,
-        "track_7cam_ms": 6.09,
-        "reid_adaptive_ms": 32.74,
-        "assoc_ms": 21.68,
-        "compute_total_ms": 89.42
+        "png_disk_decode_ms": 217.73,
+        "detect_7cam_ms": 27.72,
+        "track_7cam_ms": 5.94,
+        "reid_adaptive_ms": 10.78,
+        "assoc_ms": 5.35,
+        "compute_total_ms": 49.78
       },
       "throughput_compute_only": {
-        "sync_fps": 11.18,
-        "agg_fps_7cam": 78.29
+        "sync_fps": 20.09,
+        "agg_fps_7cam": 140.61
       },
-      "reid_skip_ratio": 0.5779,
-      "reid_calls": 1523,
-      "total_track_obs": 3608,
+      "reid_skip_ratio": 0.8974,
+      "reid_calls": 385,
+      "total_track_obs": 3754,
       "metrics_at_0_5m": {
         "eval_frames": 50,
         "max_dist_cells": 0.5,
-        "HOTA": 10.34,
-        "DetA": 14.72,
-        "AssA": 7.53,
-        "LocA": 71.52,
-        "IDF1": 20.59,
-        "IDP": 18.39,
-        "IDR": 23.39,
-        "MOTA": -31.38,
-        "Precision": 44.15,
-        "Recall": 56.15,
-        "TP": 653,
-        "FP": 826,
-        "FN": 510,
-        "IDSW": 192,
-        "Frag": 88,
-        "mean_loc_err_cells": 0.25,
+        "HOTA": 13.75,
+        "DetA": 15.59,
+        "AssA": 12.39,
+        "LocA": 71.53,
+        "IDF1": 28.74,
+        "IDP": 28.51,
+        "IDR": 28.98,
+        "MOTA": -5.76,
+        "Precision": 52.37,
+        "Recall": 53.22,
+        "TP": 619,
+        "FP": 563,
+        "FN": 544,
+        "IDSW": 123,
+        "Frag": 89,
+        "mean_loc_err_cells": 0.26,
         "num_gt_ids": 70,
-        "num_pred_ids": 47,
+        "num_pred_ids": 46,
         "cross_cam_ids": 46
       },
       "metrics_at_1_0m": {
         "eval_frames": 50,
         "max_dist_cells": 1.0,
-        "HOTA": 17.07,
-        "DetA": 28.2,
-        "AssA": 10.55,
-        "LocA": 77.18,
-        "IDF1": 24.07,
-        "IDP": 21.5,
-        "IDR": 27.34,
-        "MOTA": -5.5,
-        "Precision": 56.19,
-        "Recall": 71.45,
-        "TP": 831,
-        "FP": 648,
-        "FN": 332,
-        "IDSW": 247,
-        "Frag": 45,
-        "mean_loc_err_cells": 0.35,
+        "HOTA": 23.46,
+        "DetA": 31.2,
+        "AssA": 17.92,
+        "LocA": 76.77,
+        "IDF1": 34.63,
+        "IDP": 34.35,
+        "IDR": 34.91,
+        "MOTA": 22.18,
+        "Precision": 67.68,
+        "Recall": 68.79,
+        "TP": 800,
+        "FP": 382,
+        "FN": 363,
+        "IDSW": 160,
+        "Frag": 56,
+        "mean_loc_err_cells": 0.36,
         "num_gt_ids": 70,
-        "num_pred_ids": 47,
+        "num_pred_ids": 46,
         "cross_cam_ids": 46
       },
       "failure_analysis_1_0m": {
-        "total_idsw": 247,
+        "total_idsw": 160,
         "idsw_breakdown": {
-          "crowd_crossing": 153,
-          "post_fn_reappear": 35,
-          "boundary_reentry": 25,
-          "other_drift": 34
+          "crowd_crossing": 86,
+          "post_fn_reappear": 33,
+          "boundary_reentry": 13,
+          "other_drift": 28
         },
-        "total_fn": 332,
+        "total_fn": 363,
         "fn_breakdown": {
-          "occluded_crowded": 210,
-          "isolated_miss": 122
+          "occluded_crowded": 228,
+          "isolated_miss": 135
         },
-        "total_fp": 648,
+        "total_fp": 382,
         "fp_breakdown": {
-          "multiview_split_duplicate": 334,
-          "far_ghost": 314
+          "multiview_split_duplicate": 178,
+          "far_ghost": 204
         }
       },
-      "peak_rss_mb": 151.97
+      "peak_rss_mb": 153.75
     }
   ],
   "gallery_stress": [
     {
       "gallery_size": 10,
       "gallery_ram_mb": 0.02,
-      "naive_mean_ms": 0.239,
-      "naive_p95_ms": 0.277,
+      "naive_mean_ms": 0.226,
+      "naive_p95_ms": 0.254,
       "naive_early_stopped": false,
-      "gated_mean_ms": 0.228,
-      "gated_p95_ms": 0.234,
-      "speedup_x": 1.05
+      "gated_mean_ms": 0.231,
+      "gated_p95_ms": 0.246,
+      "speedup_x": 0.98
     },
     {
       "gallery_size": 50,
       "gallery_ram_mb": 0.1,
-      "naive_mean_ms": 0.787,
-      "naive_p95_ms": 0.84,
+      "naive_mean_ms": 0.861,
+      "naive_p95_ms": 0.903,
       "naive_early_stopped": false,
-      "gated_mean_ms": 0.813,
-      "gated_p95_ms": 0.887,
-      "speedup_x": 0.97
+      "gated_mean_ms": 0.856,
+      "gated_p95_ms": 0.913,
+      "speedup_x": 1.01
     },
     {
       "gallery_size": 100,
       "gallery_ram_mb": 0.2,
-      "naive_mean_ms": 1.576,
-      "naive_p95_ms": 1.648,
+      "naive_mean_ms": 1.657,
+      "naive_p95_ms": 1.724,
       "naive_early_stopped": false,
-      "gated_mean_ms": 1.03,
-      "gated_p95_ms": 1.072,
-      "speedup_x": 1.53
+      "gated_mean_ms": 1.075,
+      "gated_p95_ms": 1.129,
+      "speedup_x": 1.54
     },
     {
       "gallery_size": 250,
       "gallery_ram_mb": 0.49,
-      "naive_mean_ms": 6.205,
-      "naive_p95_ms": 18.498,
+      "naive_mean_ms": 7.857,
+      "naive_p95_ms": 19.442,
       "naive_early_stopped": false,
-      "gated_mean_ms": 2.127,
-      "gated_p95_ms": 7.191,
-      "speedup_x": 2.92
+      "gated_mean_ms": 2.631,
+      "gated_p95_ms": 7.075,
+      "speedup_x": 2.99
     },
     {
       "gallery_size": 500,
       "gallery_ram_mb": 0.98,
-      "naive_mean_ms": 10.952,
-      "naive_p95_ms": 23.64,
+      "naive_mean_ms": 12.254,
+      "naive_p95_ms": 25.257,
       "naive_early_stopped": false,
-      "gated_mean_ms": 2.92,
-      "gated_p95_ms": 6.342,
-      "speedup_x": 3.75
+      "gated_mean_ms": 1.965,
+      "gated_p95_ms": 6.183,
+      "speedup_x": 6.24
     },
     {
       "gallery_size": 1000,
       "gallery_ram_mb": 1.95,
-      "naive_mean_ms": 29.931,
-      "naive_p95_ms": 36.31,
+      "naive_mean_ms": 26.344,
+      "naive_p95_ms": 35.461,
       "naive_early_stopped": false,
-      "gated_mean_ms": 2.558,
-      "gated_p95_ms": 7.036,
-      "speedup_x": 11.7
+      "gated_mean_ms": 2.796,
+      "gated_p95_ms": 6.943,
+      "speedup_x": 9.42
     },
     {
       "gallery_size": 2000,
       "gallery_ram_mb": 3.91,
-      "naive_mean_ms": 63.049,
-      "naive_p95_ms": 72.982,
+      "naive_mean_ms": 56.099,
+      "naive_p95_ms": 68.535,
       "naive_early_stopped": false,
-      "gated_mean_ms": 3.153,
-      "gated_p95_ms": 7.473,
-      "speedup_x": 19.99
+      "gated_mean_ms": 4.199,
+      "gated_p95_ms": 7.502,
+      "speedup_x": 13.36
     }
   ],
   "capacity_table": [
     {
       "workload": "EPFL Indoor 360x288 (1-6 people, YOLO11n+OSNet-x1.0)",
       "cameras": 4,
-      "est_step_ms": 21.41,
-      "max_fps_per_cam": 46.7,
+      "est_step_ms": 21.49,
+      "max_fps_per_cam": 46.5,
       "realtime_15fps": true,
       "realtime_25fps": true
     },
     {
       "workload": "EPFL Indoor 360x288 (1-6 people, YOLO11n+OSNet-x1.0)",
       "cameras": 7,
-      "est_step_ms": 37.47,
-      "max_fps_per_cam": 26.7,
+      "est_step_ms": 37.61,
+      "max_fps_per_cam": 26.6,
       "realtime_15fps": true,
       "realtime_25fps": true
     },
     {
       "workload": "EPFL Indoor 360x288 (1-6 people, YOLO11n+OSNet-x1.0)",
       "cameras": 8,
-      "est_step_ms": 42.82,
-      "max_fps_per_cam": 23.4,
+      "est_step_ms": 42.99,
+      "max_fps_per_cam": 23.3,
       "realtime_15fps": true,
       "realtime_25fps": false
     },
     {
       "workload": "EPFL Indoor 360x288 (1-6 people, YOLO11n+OSNet-x1.0)",
       "cameras": 12,
-      "est_step_ms": 64.23,
-      "max_fps_per_cam": 15.6,
+      "est_step_ms": 64.48,
+      "max_fps_per_cam": 15.5,
       "realtime_15fps": true,
       "realtime_25fps": false
     },
     {
       "workload": "Wildtrack HD 1080p (15-35 people, YOLO11n+OSNet-x1.0)",
       "cameras": 4,
-      "est_step_ms": 52.71,
-      "max_fps_per_cam": 19.0,
+      "est_step_ms": 30.52,
+      "max_fps_per_cam": 32.8,
+      "realtime_15fps": true,
+      "realtime_25fps": true
+    },
+    {
+      "workload": "Wildtrack HD 1080p (15-35 people, YOLO11n+OSNet-x1.0)",
+      "cameras": 7,
+      "est_step_ms": 53.41,
+      "max_fps_per_cam": 18.7,
       "realtime_15fps": true,
       "realtime_25fps": false
     },
     {
       "workload": "Wildtrack HD 1080p (15-35 people, YOLO11n+OSNet-x1.0)",
-      "cameras": 7,
-      "est_step_ms": 92.24,
-      "max_fps_per_cam": 10.8,
-      "realtime_15fps": false,
-      "realtime_25fps": false
-    },
-    {
-      "workload": "Wildtrack HD 1080p (15-35 people, YOLO11n+OSNet-x1.0)",
       "cameras": 8,
-      "est_step_ms": 105.42,
-      "max_fps_per_cam": 9.5,
-      "realtime_15fps": false,
+      "est_step_ms": 61.04,
+      "max_fps_per_cam": 16.4,
+      "realtime_15fps": true,
       "realtime_25fps": false
     },
     {
       "workload": "Wildtrack HD 1080p (15-35 people, YOLO11n+OSNet-x1.0)",
       "cameras": 12,
-      "est_step_ms": 158.13,
-      "max_fps_per_cam": 6.3,
+      "est_step_ms": 91.56,
+      "max_fps_per_cam": 10.9,
       "realtime_15fps": false,
       "realtime_25fps": false
     }
@@ -347,20 +445,20 @@
       "start_frame": 0,
       "processed_sync_frames": 2955,
       "processed_camera_frames": 11820,
-      "wall_elapsed_s": 63.683,
+      "wall_elapsed_s": 63.928,
       "timings_per_sync_step_ms": {
-        "decode_ms": 0.492,
-        "detect_4cam_ms": 16.729,
-        "track_4cam_ms": 1.428,
-        "reid_adaptive_ms": 1.3,
-        "assoc_ms": 1.461,
-        "total_ms": 21.528
+        "decode_ms": 0.508,
+        "detect_4cam_ms": 16.913,
+        "track_4cam_ms": 1.46,
+        "reid_adaptive_ms": 1.308,
+        "assoc_ms": 1.305,
+        "total_ms": 21.615
       },
       "throughput": {
-        "sync_fps": 46.45,
-        "aggregate_stream_fps": 185.8
+        "sync_fps": 46.26,
+        "aggregate_stream_fps": 185.05
       },
-      "peak_rss_mb": 202.67,
+      "peak_rss_mb": 202.85,
       "reid_stats": {
         "num_global_ids": 37,
         "cross_cam_ids": 33,

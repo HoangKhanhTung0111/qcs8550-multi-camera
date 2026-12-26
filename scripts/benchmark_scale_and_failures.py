@@ -180,13 +180,17 @@ def run_wildtrack_eval(
     num_frames: int,
     qnn_lib_dir: str,
     runner_lib: str,
+    optimized: bool = True,
+    max_views_per_cluster: int = 2,
 ) -> Dict[str, Any]:
-    print(f"\n[WILDTRACK] {label} ({num_frames} timesteps x 7 cams @ 1920x1080)...")
-    projector = HomographyProjector.from_wildtrack(wildtrack_dir / "calibrations")
+    print(f"\n[WILDTRACK] {label} (optimized={optimized}, {num_frames} timesteps x 7 cams @ 1920x1080)...")
+    margin_m = 0.0 if optimized else 1.0
+    projector = HomographyProjector.from_wildtrack(wildtrack_dir / "calibrations", margin_m=margin_m)
     cam_ids = [f"c{i}" for i in range(7)]
 
+    det_conf = 0.45 if optimized else 0.35
     detector = QNNDetector(
-        det_bin, qnn_lib_dir=qnn_lib_dir, runner_lib_path=runner_lib, conf_thresh=0.35, iou_thresh=0.45
+        det_bin, qnn_lib_dir=qnn_lib_dir, runner_lib_path=runner_lib, conf_thresh=det_conf, iou_thresh=0.45
     )
     reid_ext = QNNReIDExtractor(reid_bin, qnn_lib_dir=qnn_lib_dir, runner_lib_path=runner_lib)
 
@@ -194,32 +198,55 @@ def run_wildtrack_eval(
     trackers = {
         cid: ByteTracker(
             track_high_thresh=0.45,
-            track_low_thresh=0.15,
-            new_track_thresh=0.50,
+            track_low_thresh=0.20 if optimized else 0.15,
+            new_track_thresh=0.45 if optimized else 0.50,
             match_thresh=0.95,
             track_buffer=6,
-            min_box_area=200.0,
+            min_box_area=300.0 if optimized else 200.0,
         )
         for cid in cam_ids
     }
     policy = AdaptiveReIDPolicy(
-        adaptive_interval_frames=3,
+        adaptive_interval_frames=4 if optimized else 3,
         reextract_on_new_track=True,
         reextract_on_reappear=True,
         min_crop_height=40,
         min_crop_width=18,
     )
-    manager = GlobalReIDManager(
-        cosine_match_thresh=0.55,
-        ema_alpha=0.25,
-        max_gallery_age_sec=60.0,
-        use_homography=True,
-        homography_max_dist_cells=0.85,
-        projector=projector,
-        max_speed_cells_per_sec=3.0,
-        active_window_sec=2.5,
-        reentry_cosine_thresh=0.65,
-    )
+    if optimized:
+        manager = GlobalReIDManager(
+            cosine_match_thresh=0.55,
+            ema_alpha=0.25,
+            max_gallery_age_sec=60.0,
+            use_homography=True,
+            homography_max_dist_cells=1.20,
+            projector=projector,
+            max_speed_cells_per_sec=2.5,
+            active_window_sec=2.5,
+            reentry_cosine_thresh=0.65,
+            base_gate=0.80,
+            max_gate=2.20,
+            min_confirm_views=2,
+            min_confirm_tracklet_len=2,
+            allow_single_view_spawn=False,
+        )
+    else:
+        manager = GlobalReIDManager(
+            cosine_match_thresh=0.55,
+            ema_alpha=0.25,
+            max_gallery_age_sec=60.0,
+            use_homography=True,
+            homography_max_dist_cells=0.85,
+            projector=projector,
+            max_speed_cells_per_sec=3.0,
+            active_window_sec=2.5,
+            reentry_cosine_thresh=0.65,
+            base_gate=4.0,
+            max_gate=10.0,
+            min_confirm_views=2,
+            min_confirm_tracklet_len=2,
+            allow_single_view_spawn=True,
+        )
 
     t_decode, t_detect, t_track, t_reid, t_assoc = [], [], [], [], []
     pred_by_frame: Dict[int, Dict[int, Tuple[float, float]]] = {}
@@ -251,18 +278,36 @@ def run_wildtrack_eval(
             t3 = time.perf_counter()
 
             new_embs: Dict[Tuple[str, int], np.ndarray] = {}
-            for cid in cam_ids:
-                img = frames[cid]
-                h, w = img.shape[:2]
-                for tr in tracks_by_cam[cid]:
-                    if policy.should_extract(cid, tr, step_idx):
-                        x1, y1, x2, y2 = tr.tlbr
-                        ix1, iy1 = max(0, int(x1)), max(0, int(y1))
-                        ix2, iy2 = min(w, int(x2)), min(h, int(y2))
-                        if ix2 > ix1 and iy2 > iy1:
-                            crop = img[iy1:iy2, ix1:ix2]
-                            new_embs[(cid, tr.track_id)] = reid_ext.extract(crop)
-                            policy.mark_extracted(cid, tr.track_id, step_idx)
+            if optimized:
+                reid_targets, member_map = manager.select_best_view_reid_targets(
+                    tracks_by_cam, policy, step_idx, max_views_per_cluster=max_views_per_cluster
+                )
+                for cid in cam_ids:
+                    img = frames[cid]
+                    h, w = img.shape[:2]
+                    for tr in tracks_by_cam[cid]:
+                        skey = (cid, tr.track_id)
+                        if skey in reid_targets:
+                            x1, y1, x2, y2 = tr.tlbr
+                            ix1, iy1 = max(0, int(x1)), max(0, int(y1))
+                            ix2, iy2 = min(w, int(x2)), min(h, int(y2))
+                            if ix2 > ix1 and iy2 > iy1:
+                                crop = img[iy1:iy2, ix1:ix2]
+                                new_embs[skey] = reid_ext.extract(crop)
+                                policy.mark_cluster_extracted(member_map.get(skey, [skey]), step_idx, num_extractions=1)
+            else:
+                for cid in cam_ids:
+                    img = frames[cid]
+                    h, w = img.shape[:2]
+                    for tr in tracks_by_cam[cid]:
+                        if policy.should_extract(cid, tr, step_idx):
+                            x1, y1, x2, y2 = tr.tlbr
+                            ix1, iy1 = max(0, int(x1)), max(0, int(y1))
+                            ix2, iy2 = min(w, int(x2)), min(h, int(y2))
+                            if ix2 > ix1 and iy2 > iy1:
+                                crop = img[iy1:iy2, ix1:ix2]
+                                new_embs[(cid, tr.track_id)] = reid_ext.extract(crop)
+                                policy.mark_extracted(cid, tr.track_id, step_idx)
             t4 = time.perf_counter()
 
             gid_map, ground_map = manager.update_frame(ts, tracks_by_cam, new_embs)
@@ -326,6 +371,7 @@ def run_wildtrack_eval(
     )
     return {
         "label": label,
+        "optimized": optimized,
         "det_model": det_bin.name,
         "reid_model": reid_bin.name,
         "dataset_stats": {
@@ -584,7 +630,8 @@ def render_markdown(report: Dict[str, Any]) -> str:
 
     ep = report["epfl_failure_analysis"]
     ef = ep["failure_analysis"]
-    wf = report["wildtrack_runs"][0]["failure_analysis_1_0m"]
+    opt_wt = next((r for r in report["wildtrack_runs"] if r.get("optimized") and "YOLO11n" in r["label"]), report["wildtrack_runs"][0])
+    wf = opt_wt["failure_analysis_1_0m"]
     lines.extend([
         "",
         "## 4. Quantitative Failure Mode Analysis (`YOLO11n W8A8 + OSNet-x1.0 W8A8`)",
@@ -604,9 +651,9 @@ def render_markdown(report: Dict[str, Any]) -> str:
         f"| **EPFL `6p`** (`max_dist=6.0` cells) | `IDSW` | {ef['total_idsw']} | `post_fn_reappear={ef['idsw_breakdown']['post_fn_reappear']}`, `crowd_crossing={ef['idsw_breakdown']['crowd_crossing']}`, `boundary_reentry={ef['idsw_breakdown']['boundary_reentry']}`, `other_drift={ef['idsw_breakdown']['other_drift']}` |",
         f"| **EPFL `6p`** (`max_dist=6.0` cells) | `FN` | {ef['total_fn']} | `occluded_crowded={ef['fn_breakdown']['occluded_crowded']}`, `isolated_miss={ef['fn_breakdown']['isolated_miss']}` |",
         f"| **EPFL `6p`** (`max_dist=6.0` cells) | `FP` | {ef['total_fp']} | `multiview_split_duplicate={ef['fp_breakdown']['multiview_split_duplicate']}`, `far_ghost={ef['fp_breakdown']['far_ghost']}` |",
-        f"| **Wildtrack `1080p`** (`max_dist=1.0 m`) | `IDSW` | {wf['total_idsw']} | `post_fn_reappear={wf['idsw_breakdown']['post_fn_reappear']}`, `crowd_crossing={wf['idsw_breakdown']['crowd_crossing']}`, `boundary_reentry={wf['idsw_breakdown']['boundary_reentry']}`, `other_drift={wf['idsw_breakdown']['other_drift']}` |",
-        f"| **Wildtrack `1080p`** (`max_dist=1.0 m`) | `FN` | {wf['total_fn']} | `occluded_crowded={wf['fn_breakdown']['occluded_crowded']}`, `isolated_miss={wf['fn_breakdown']['isolated_miss']}` |",
-        f"| **Wildtrack `1080p`** (`max_dist=1.0 m`) | `FP` | {wf['total_fp']} | `multiview_split_duplicate={wf['fp_breakdown']['multiview_split_duplicate']}`, `far_ghost={wf['fp_breakdown']['far_ghost']}` |",
+        f"| **Wildtrack `1080p` (Optimized)** (`max_dist=1.0 m`) | `IDSW` | {wf['total_idsw']} | `post_fn_reappear={wf['idsw_breakdown']['post_fn_reappear']}`, `crowd_crossing={wf['idsw_breakdown']['crowd_crossing']}`, `boundary_reentry={wf['idsw_breakdown']['boundary_reentry']}`, `other_drift={wf['idsw_breakdown']['other_drift']}` |",
+        f"| **Wildtrack `1080p` (Optimized)** (`max_dist=1.0 m`) | `FN` | {wf['total_fn']} | `occluded_crowded={wf['fn_breakdown']['occluded_crowded']}`, `isolated_miss={wf['fn_breakdown']['isolated_miss']}` |",
+        f"| **Wildtrack `1080p` (Optimized)** (`max_dist=1.0 m`) | `FP` | {wf['total_fp']} | `multiview_split_duplicate={wf['fp_breakdown']['multiview_split_duplicate']}`, `far_ghost={wf['fp_breakdown']['far_ghost']}` |",
         "",
     ])
     return "\n".join(lines)
@@ -625,7 +672,7 @@ def main() -> int:
     gt_wt = load_wildtrack_gt(args.wildtrack_dir / "annotations_positions", args.num_frames)
     wt_runs = [
         run_wildtrack_eval(
-            "YOLO11n W8A8 + OSNet-x1.0 W8A8",
+            "YOLO11n + OSNet-x1.0 (Before: Unoptimized)",
             Path("models/yolo11n_int8_w8a8.bin"),
             Path("models/osnet_x1_0_int8.bin"),
             args.wildtrack_dir,
@@ -633,9 +680,22 @@ def main() -> int:
             args.num_frames,
             args.qnn_lib_dir,
             args.runner_lib,
+            optimized=False,
         ),
         run_wildtrack_eval(
-            "YOLOv8n W8A8 + OSNet-x0.25 W8A8",
+            "YOLO11n + OSNet-x1.0 (After: Best-View-1 + ROI + Gate)",
+            Path("models/yolo11n_int8_w8a8.bin"),
+            Path("models/osnet_x1_0_int8.bin"),
+            args.wildtrack_dir,
+            gt_wt,
+            args.num_frames,
+            args.qnn_lib_dir,
+            args.runner_lib,
+            optimized=True,
+            max_views_per_cluster=1,
+        ),
+        run_wildtrack_eval(
+            "YOLOv8n + OSNet-x0.25 (After: Best-View-1 + ROI + Gate)",
             Path("models/yolov8n_int8_w8a8.bin"),
             Path("models/osnet_x0_25_int8.bin"),
             args.wildtrack_dir,
@@ -643,12 +703,14 @@ def main() -> int:
             args.num_frames,
             args.qnn_lib_dir,
             args.runner_lib,
+            optimized=True,
+            max_views_per_cluster=1,
         ),
     ]
 
     gallery_stress = run_gallery_stress_test([10, 50, 100, 250, 500, 1000, 2000])
     epfl_fail = run_epfl_failure_analysis(args.config)
-    capacity = compute_capacity_table(wt_runs[0], epfl_fail)
+    capacity = compute_capacity_table(wt_runs[1], epfl_fail)
 
     report = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
