@@ -170,6 +170,82 @@ def build_yolo11n_dfl16_overrides(fp32_dlc: Path, out_json: Path, sdk_root: Path
     return out_json
 
 
+def build_yolo11n_mpq_slim_overrides(
+    fp32_dlc: Path, out_json: Path, sdk_root: Path, qairt_python: str, env: Dict[str, str]
+) -> Path:
+    """Surgical MPQ-Slim: keep dfl/Softmax in INT8 and promote ONLY post-Softmax box decode to INT16."""
+    arch = "aarch64-oe-linux-gcc11.2"
+    rc, out = run_cmd([qairt_python, str(sdk_root / "bin" / arch / "qairt-dlc-info"), "-i", str(fp32_dlc)], env, "DLC-INFO:mpq_slim")
+    if rc != 0:
+        raise RuntimeError(f"qairt-dlc-info failed for {fp32_dlc}: {out[-300:]}")
+
+    target_ops = (
+        "/model.23/dfl/conv/",
+        "/model.23/dfl/Reshape_1",
+        "/model.23/Slice",
+        "/model.23/Sub",
+        "/model.23/Add_",
+        "/model.23/Div_",
+        "/model.23/Concat_2",
+        "/model.23/Mul_2",
+    )
+    tensors: List[str] = []
+    seen = set()
+    for ln in out.splitlines():
+        if not ln.startswith("|"):
+            continue
+        parts = [p.strip() for p in ln.split("|")]
+        if len(parts) < 5:
+            continue
+        op_name = parts[2]
+        if not any(op_name.startswith(pref) for pref in target_ops):
+            continue
+        if any(skip in op_name for skip in ("Softmax", "Sigmoid", "Constant", "dfl/Transpose")):
+            continue
+        cand_names = [op_name + "_output_0"]
+        if op_name.endswith("Conv"):
+            cand_names.append(op_name + "_output_0_0123")
+        for out_tensor in cand_names:
+            if out_tensor not in seen and out_tensor in out:
+                seen.add(out_tensor)
+                tensors.append(out_tensor)
+
+    if "/model.23/Mul_2_output_0" not in seen:
+        tensors.append("/model.23/Mul_2_output_0")
+
+    payload = {
+        "activation_encodings": {t: [{"bitwidth": 16, "dtype": "int"}] for t in tensors},
+        "param_encodings": {},
+    }
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"[MPQ-SLIM] Wrote {len(tensors)} INT16 post-Softmax box-decode overrides -> {out_json}")
+    return out_json
+
+
+def build_nhwc_calib_list(
+    src_list: Path, shape_chw: Tuple[int, int, int], out_dir: Path, input_name: str
+) -> Path:
+    """Transpose existing NCHW float32 calibration .raw tensors into contiguous NHWC .raw tensors."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lines = [ln.strip() for ln in src_list.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    out_lines: List[str] = []
+    for idx, ln in enumerate(lines):
+        raw_path = Path(ln.split(":=", 1)[1].strip())
+        arr = np.fromfile(str(raw_path), dtype=np.float32)
+        expected = int(np.prod(shape_chw))
+        if arr.size != expected:
+            raise RuntimeError(f"Unexpected calib raw size in {raw_path}: {arr.size} != {expected}")
+        nhwc = np.ascontiguousarray(np.transpose(arr.reshape(shape_chw), (1, 2, 0)), dtype=np.float32)
+        dst = (out_dir / f"{input_name}_nhwc_{idx:03d}.raw").resolve()
+        nhwc.tofile(str(dst))
+        out_lines.append(f"{input_name}:={dst}")
+    list_path = (out_dir / f"{input_name}_list_nhwc.txt").resolve()
+    list_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+    print(f"[CALIB-NHWC] Wrote {len(out_lines)} NHWC samples -> {list_path}")
+    return list_path
+
+
 def compile_variant(
     tag: str,
     onnx_path: Path,
@@ -187,6 +263,7 @@ def compile_variant(
     percentile: float = 99.9,
     overrides_json: Optional[Path] = None,
     cached_fp32_dlc: Optional[Path] = None,
+    desired_input_layout: Optional[str] = None,
 ) -> Dict[str, Any]:
     arch = "aarch64-oe-linux-gcc11.2"
     bin_dir = sdk_root / "bin" / arch
@@ -194,8 +271,13 @@ def compile_variant(
     work_dir.mkdir(parents=True, exist_ok=True)
     out_bin = work_dir / f"{tag}.bin"
 
-    # 1. Convert ONNX -> FP32 DLC (unless reusing cached DLC without overrides)
-    if cached_fp32_dlc is not None and cached_fp32_dlc.exists() and overrides_json is None:
+    # 1. Convert ONNX -> FP32 DLC (never reuse NCHW DLC when changing input layout or adding overrides)
+    if (
+        cached_fp32_dlc is not None
+        and cached_fp32_dlc.exists()
+        and overrides_json is None
+        and desired_input_layout is None
+    ):
         fp32_dlc = cached_fp32_dlc
     else:
         fp32_dlc = work_dir / f"{tag}_fp32.dlc"
@@ -206,6 +288,11 @@ def compile_variant(
             "--source_model_input_shape", input_name, input_shape,
             "--output_path", str(fp32_dlc),
         ]
+        if desired_input_layout is not None:
+            cmd_c.extend([
+                "--source_model_input_layout", input_name, "NCHW",
+                "--desired_input_layout", input_name, desired_input_layout,
+            ])
         if overrides_json is not None:
             cmd_c.extend(["--quantization_overrides", str(overrides_json)])
         rc, out = run_cmd(cmd_c, env, f"CONV:{tag}")
@@ -328,6 +415,8 @@ def benchmark_yolo_variant(
         preds = [det.detect(f) for f in eval_frames]
         in_info = det.runner.input_infos[0]
         u8_fast = bool(det._use_u8_fastpath)
+        is_nhwc = bool(det._is_nhwc)
+        in_dims = list(in_info.dims)
     finally:
         det.close()
 
@@ -336,7 +425,7 @@ def benchmark_yolo_variant(
     e2e_st = latency_stats(et)
     print(
         f"  [YOLO] {label:32s} | sz={meta['size_mb']:5.2f}MB spill={meta['vtcm_spill_mb']:4.2f}MB | "
-        f"raw={raw_st['mean_ms']:5.2f}ms e2e={e2e_st['mean_ms']:5.2f}ms u8={u8_fast} | "
+        f"raw={raw_st['mean_ms']:5.2f}ms e2e={e2e_st['mean_ms']:5.2f}ms u8={u8_fast} nhwc={is_nhwc} | "
         f"P={fid['precision']:.4f} R={fid['recall']:.4f} IoU={fid['mean_matched_iou']:.4f} MAE={fid['box_mae_px']:.2f}px | "
         f"SQNR box={sqnr_boxes:5.1f}dB scr={sqnr_scores:5.1f}dB"
     )
@@ -347,6 +436,8 @@ def benchmark_yolo_variant(
         "bin_path": meta["bin_path"],
         "size_mb": meta["size_mb"],
         "vtcm_spill_mb": meta["vtcm_spill_mb"],
+        "input_dims": in_dims,
+        "is_nhwc": is_nhwc,
         "input_dtype_hex": f"0x{in_info.data_type:04x}",
         "u8_fastpath": u8_fast,
         "latency": {"raw_inference": raw_st, "end_to_end": e2e_st},
@@ -679,6 +770,254 @@ def render_markdown(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def run_silicon_optimizations(args: argparse.Namespace) -> int:
+    """Fix #1 (Native NHWC input) + Fix #2 (Surgical MPQ-Slim: INT8 dfl/Softmax, INT16 post-DFL box decode)."""
+    sdk = args.sdk_root.resolve()
+    env = qairt_env(sdk)
+    lib_dir = str(sdk / "lib" / "aarch64-oe-linux-gcc11.2")
+    runner_lib = "cpp/qnn_engine/build/libqnn_runner.so"
+    args.work_dir.mkdir(parents=True, exist_ok=True)
+    args.results_dir.mkdir(parents=True, exist_ok=True)
+
+    y8_onnx = args.models_dir / "yolov8n_640_split.onnx"
+    y11_onnx = args.models_dir / "yolo11n_640_split.onnx"
+    os10_onnx = args.models_dir / "osnet_x1_0_256x128.onnx"
+    y11_fp32_dlc = args.models_dir / "yolo11n_int8_w8a8_fp32.dlc"
+
+    yolo_nchw_list = (args.calib_dir / "yolo_list_images.txt").resolve()
+    if not yolo_nchw_list.exists():
+        yolo_nchw_list = (args.calib_dir / "yolo_list.txt").resolve()
+    reid_nchw_list = (args.calib_dir / "reid_list_image.txt").resolve()
+    if not reid_nchw_list.exists():
+        reid_nchw_list = (args.calib_dir / "reid_list.txt").resolve()
+
+    nhwc_dir = args.work_dir / "calib_nhwc"
+    yolo_nhwc_list = build_nhwc_calib_list(yolo_nchw_list, (3, 640, 640), nhwc_dir, "images")
+    reid_nhwc_list = build_nhwc_calib_list(reid_nchw_list, (3, 256, 128), nhwc_dir, "image")
+
+    mpq_slim_ov = build_yolo11n_mpq_slim_overrides(
+        y11_fp32_dlc, args.work_dir / "yolo11n_mpq_slim_overrides.json", sdk, args.qairt_python, env
+    )
+
+    print("\n=== COMPILING SILICON-OPTIMIZED BINARIES (NHWC + MPQ-SLIM) ===")
+    compiled = {
+        "yolov8n_w8a8_nhwc": compile_variant(
+            "yolov8n_w8a8_nhwc", y8_onnx, "images", "1,3,640,640", yolo_nhwc_list, args.work_dir, sdk, args.qairt_python, env,
+            precision="w8a8", per_channel=True, act_calib="min-max", param_calib="min-max", desired_input_layout="NHWC",
+        ),
+        "yolo11n_w8a8_nhwc": compile_variant(
+            "yolo11n_w8a8_nhwc", y11_onnx, "images", "1,3,640,640", yolo_nhwc_list, args.work_dir, sdk, args.qairt_python, env,
+            precision="w8a8", per_channel=True, act_calib="min-max", param_calib="min-max", desired_input_layout="NHWC",
+        ),
+        "yolo11n_mpq_slim_nchw": compile_variant(
+            "yolo11n_mpq_slim_nchw", y11_onnx, "images", "1,3,640,640", yolo_nchw_list, args.work_dir, sdk, args.qairt_python, env,
+            precision="mpq_dfl16", per_channel=True, act_calib="min-max", param_calib="min-max", overrides_json=mpq_slim_ov,
+        ),
+        "yolo11n_mpq_slim_nhwc": compile_variant(
+            "yolo11n_mpq_slim_nhwc", y11_onnx, "images", "1,3,640,640", yolo_nhwc_list, args.work_dir, sdk, args.qairt_python, env,
+            precision="mpq_dfl16", per_channel=True, act_calib="min-max", param_calib="min-max", overrides_json=mpq_slim_ov, desired_input_layout="NHWC",
+        ),
+        "osnet_x1_0_w8a8_nhwc": compile_variant(
+            "osnet_x1_0_w8a8_nhwc", os10_onnx, "image", "1,3,256,128", reid_nhwc_list, args.work_dir, sdk, args.qairt_python, env,
+            precision="w8a8", per_channel=True, act_calib="min-max", param_calib="min-max", desired_input_layout="NHWC",
+        ),
+    }
+
+    # Build FP32 references for fidelity comparison
+    eval_frames = collect_detector_frames(args.data_dir, num_frames=args.eval_frames)
+    yolo_raw_inp, _, _, _ = preprocess_yolo(eval_frames[0], (640, 640))
+
+    y8_fp32 = ONNXDetector(y8_onnx, conf_thresh=0.35, iou_thresh=0.45, num_threads=4)
+    y8_ref_boxes = [y8_fp32.detect(f) for f in eval_frames]
+    y8_raw = y8_fp32.predict_raw(yolo_raw_inp)
+    y8_pair = [y8_raw[0], y8_raw[1]] if y8_raw[0].shape[1] == 4 else [y8_raw[1], y8_raw[0]]
+
+    y11_fp32 = ONNXDetector(y11_onnx, conf_thresh=0.35, iou_thresh=0.45, num_threads=4)
+    y11_ref_boxes = [y11_fp32.detect(f) for f in eval_frames]
+    y11_raw = y11_fp32.predict_raw(yolo_raw_inp)
+    y11_pair = [y11_raw[0], y11_raw[1]] if y11_raw[0].shape[1] == 4 else [y11_raw[1], y11_raw[0]]
+
+    os10_fp32 = ONNXReIDExtractor(os10_onnx, num_threads=4)
+    same_pairs, diff_pairs = collect_reid_pairs(args.data_dir, y11_fp32, num_same_pairs=15, num_diff_pairs=30)
+    reid_crops = ([p[0] for p in same_pairs] + [p[1] for p in same_pairs] + [p[0] for p in diff_pairs] + [p[1] for p in diff_pairs])[:90]
+    ref_reid_embs = [os10_fp32.extract(c) for c in reid_crops]
+    reid_raw_inp = preprocess_reid_crop(reid_crops[0], (256, 128))
+
+    # Pinned cpu5 microbenchmarks (30 warmup + 200 timed)
+    orig_aff = os.sched_getaffinity(0) if hasattr(os, "sched_getaffinity") else None
+    if orig_aff is not None and 5 in orig_aff:
+        os.sched_setaffinity(0, {5})
+    det_results = []
+    reid_results = []
+    try:
+        print("\n=== BENCHMARKING SILICON-OPTIMIZED MODELS (cpu5 Prime 3.19 GHz) ===")
+        y8_nchw_meta = {"tag": "yolov8n_int8_w8a8", "status": "ok", "bin_path": str(args.models_dir / "yolov8n_int8_w8a8.bin"), "size_mb": round((args.models_dir / "yolov8n_int8_w8a8.bin").stat().st_size / (1024 * 1024), 2), "vtcm_spill_mb": 0.0}
+        y11_nchw_meta = {"tag": "yolo11n_int8_w8a8", "status": "ok", "bin_path": str(args.models_dir / "yolo11n_int8_w8a8.bin"), "size_mb": round((args.models_dir / "yolo11n_int8_w8a8.bin").stat().st_size / (1024 * 1024), 2), "vtcm_spill_mb": 0.0}
+        y11_mpq_full_bin = args.work_dir / "y11_mpq_dfl16.bin"
+        y11_mpq_full_meta = {"tag": "y11_mpq_dfl16", "status": "ok" if y11_mpq_full_bin.exists() else "missing", "bin_path": str(y11_mpq_full_bin), "size_mb": round(y11_mpq_full_bin.stat().st_size / (1024 * 1024), 2) if y11_mpq_full_bin.exists() else 0.0, "vtcm_spill_mb": 0.0}
+
+        det_results.append(benchmark_yolo_variant(y8_nchw_meta, "YOLOv8n W8A8 (NCHW, before)", eval_frames, yolo_raw_inp, y8_ref_boxes, y8_pair, lib_dir, runner_lib, 30, 200))
+        det_results.append(benchmark_yolo_variant(compiled["yolov8n_w8a8_nhwc"], "YOLOv8n W8A8 (NHWC, after)", eval_frames, yolo_raw_inp, y8_ref_boxes, y8_pair, lib_dir, runner_lib, 30, 200))
+        det_results.append(benchmark_yolo_variant(y11_nchw_meta, "YOLO11n W8A8 (NCHW, before)", eval_frames, yolo_raw_inp, y11_ref_boxes, y11_pair, lib_dir, runner_lib, 30, 200))
+        det_results.append(benchmark_yolo_variant(compiled["yolo11n_w8a8_nhwc"], "YOLO11n W8A8 (NHWC, after)", eval_frames, yolo_raw_inp, y11_ref_boxes, y11_pair, lib_dir, runner_lib, 30, 200))
+        if y11_mpq_full_meta["status"] == "ok":
+            det_results.append(benchmark_yolo_variant(y11_mpq_full_meta, "YOLO11n MPQ-Full (NCHW, before)", eval_frames, yolo_raw_inp, y11_ref_boxes, y11_pair, lib_dir, runner_lib, 30, 200))
+        det_results.append(benchmark_yolo_variant(compiled["yolo11n_mpq_slim_nchw"], "YOLO11n MPQ-Slim (NCHW)", eval_frames, yolo_raw_inp, y11_ref_boxes, y11_pair, lib_dir, runner_lib, 30, 200))
+        det_results.append(benchmark_yolo_variant(compiled["yolo11n_mpq_slim_nhwc"], "YOLO11n MPQ-Slim (NHWC, after)", eval_frames, yolo_raw_inp, y11_ref_boxes, y11_pair, lib_dir, runner_lib, 30, 200))
+
+        os10_nchw_meta = {"tag": "osnet_x1_0_int8", "status": "ok", "bin_path": str(args.models_dir / "osnet_x1_0_int8.bin"), "size_mb": round((args.models_dir / "osnet_x1_0_int8.bin").stat().st_size / (1024 * 1024), 2), "vtcm_spill_mb": 0.0}
+        reid_results.append(benchmark_reid_variant(os10_nchw_meta, "OSNet-x1.0 W8A8 (NCHW, before)", reid_crops, reid_raw_inp, ref_reid_embs, same_pairs, diff_pairs, lib_dir, runner_lib, 30, 200))
+        reid_results.append(benchmark_reid_variant(compiled["osnet_x1_0_w8a8_nhwc"], "OSNet-x1.0 W8A8 (NHWC, after)", reid_crops, reid_raw_inp, ref_reid_embs, same_pairs, diff_pairs, lib_dir, runner_lib, 30, 200))
+    finally:
+        if orig_aff is not None:
+            os.sched_setaffinity(0, orig_aff)
+
+    # Per-Op HTP v73 Profiling
+    print("\n=== PER-OP HTP v73 PROFILING (SILICON OPTIMIZATIONS) ===")
+    prof_res = []
+    for key, ilist in [
+        ("yolov8n_w8a8_nhwc", yolo_nhwc_list),
+        ("yolo11n_w8a8_nhwc", yolo_nhwc_list),
+        ("yolo11n_mpq_slim_nchw", yolo_nchw_list),
+        ("yolo11n_mpq_slim_nhwc", yolo_nhwc_list),
+        ("osnet_x1_0_w8a8_nhwc", reid_nhwc_list),
+    ]:
+        meta = compiled[key]
+        if meta["status"] == "ok":
+            p = profile_htp_binary(Path(meta["bin_path"]), ilist, sdk, env, args.work_dir)
+            prof_res.append(p)
+            if p["status"] == "ok":
+                print(
+                    f"  [PROF] {p['model']:26s} | accel={p['accelerator_execute_us']:6.0f} us ({p['accelerator_no_wait_us']:6.0f} no-wait) | "
+                    f"cyc={p['sum_subevent_cycles']:,} | NCHW->NHWC={p['input_nchw_to_nhwc_pct']:4.1f}% | DFL={p['dfl_box_decode_pct']:4.1f}% | "
+                    f"top1={p['top_10_ops'][0]['name']} ({p['top_10_ops'][0]['pct']:.1f}%)"
+                )
+
+    # End-to-End 4-Cam GStreamer MTMCT (EPFL 6p, 2955 frames)
+    print("\n=== END-TO-END 4-CAM GSTREAMER MTMCT (NHWC + MPQ-SLIM) ===")
+    base_cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    gt_all, _ = load_epfl_gt(base_cfg["dataset"]["gt_file"])
+    gt_sub = {f: v for f, v in gt_all.items() if 0 <= f <= 2954}
+    mtmct_res = []
+    for label, d_meta, r_meta in [
+        ("YOLOv8n W8A8 NHWC + OSNet-x1.0 W8A8 NHWC", compiled["yolov8n_w8a8_nhwc"], compiled["osnet_x1_0_w8a8_nhwc"]),
+        ("YOLO11n W8A8 NHWC + OSNet-x1.0 W8A8 NHWC", compiled["yolo11n_w8a8_nhwc"], compiled["osnet_x1_0_w8a8_nhwc"]),
+        ("YOLO11n MPQ-Slim NHWC + OSNet-x1.0 W8A8 NHWC", compiled["yolo11n_mpq_slim_nhwc"], compiled["osnet_x1_0_w8a8_nhwc"]),
+    ]:
+        if d_meta["status"] != "ok" or r_meta["status"] != "ok":
+            continue
+        run_cfg = copy.deepcopy(base_cfg)
+        run_cfg["models"]["detector"]["qnn_int8_path"] = d_meta["bin_path"]
+        run_cfg["models"]["reid"]["qnn_int8_path"] = r_meta["bin_path"]
+        engine = MultiCameraEngine(
+            cfg=run_cfg, det_backend="qnn_htp_int8", reid_backend="qnn_htp_int8",
+            stream_backend="gstreamer", use_homography=True,
+        )
+        try:
+            pipe_sum = engine.run(start_frame=0, max_frames=2955)
+        finally:
+            engine.close()
+        payload = engine.timeline.finalize(run_cfg["dataset"]["name"], engine.cam_ids)
+        fused, cams_gid = fuse_multicam_predictions(payload)
+        metrics = evaluate_mtmct(gt_sub, fused, cams_per_gid=cams_gid, max_dist=6.0)
+        mtmct_res.append({"label": label, "metrics": metrics, "pipeline": pipe_sum})
+        print(
+            f"  [MTMCT] {label:46s} | HOTA={metrics['HOTA']:.2f}% IDF1={metrics['IDF1']:.2f}% "
+            f"MOTA={metrics['MOTA']:.2f}% IDSW={metrics['IDSW']} | {pipe_sum['throughput']['sync_fps']:.1f} sync / "
+            f"{pipe_sum['throughput']['aggregate_stream_fps']:.1f} agg FPS"
+        )
+
+    # Merge cleanly into existing results/quantization_study.json & append Section 6 in MD
+    json_path = args.results_dir / "quantization_study.json"
+    md_path = args.results_dir / "quantization_study.md"
+    report = json.loads(json_path.read_text(encoding="utf-8")) if json_path.exists() else {}
+    report["silicon_optimizations"] = {
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "detectors": det_results,
+        "reid": reid_results,
+        "htp_profiles": prof_res,
+        "mtmct_e2e": mtmct_res,
+    }
+    json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    # Build clean Section 6 Markdown
+    sec6 = [
+        "## 6. Silicon-Level Optimizations: Native `NHWC` Input & Surgical `MPQ-Slim`",
+        "",
+        "### 6.1 Single-Model Before → After (Pinned `cpu5` Prime `3.19 GHz`, `30` warmup + `200` timed)",
+        "",
+        "| Model Variant | Size | Spill | `NHWC` | Raw (ms) | E2E (ms) | P / R / IoU vs FP32 | Box MAE | Box SQNR |",
+        "| :--- | ---: | ---: | :---: | ---: | ---: | :--- | ---: | ---: |",
+    ]
+    for d in det_results:
+        if d["status"] != "ok":
+            sec6.append(f"| `{d['label']}` | — | — | — | — | — | `{d['status']}`: {d.get('error','')[:50]} | — | — |")
+            continue
+        f = d["fidelity"]
+        sec6.append(
+            f"| **{d['label']}** | {d['size_mb']:.2f} MB | {d['vtcm_spill_mb']:.2f} MB | "
+            f"{'YES' if d.get('is_nhwc') else 'NO'} | **{d['latency']['raw_inference']['mean_ms']:.2f}** | "
+            f"**{d['latency']['end_to_end']['mean_ms']:.2f}** | {f['precision']:.4f} / {f['recall']:.4f} / **{f['mean_matched_iou']:.4f}** | "
+            f"**{f['box_mae_px']:.2f} px** | {d['sqnr_db']['boxes']:.1f} dB |"
+        )
+    sec6.extend([
+        "",
+        "| ReID Variant | Size | Spill | Raw (ms) | Mean Cos | Emb SQNR | Margin | AUC |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for r in reid_results:
+        if r["status"] != "ok":
+            sec6.append(f"| `{r['label']}` | — | — | — | — | — | — | `{r['status']}` |")
+            continue
+        f = r["fidelity"]
+        sec6.append(
+            f"| **{r['label']}** | {r['size_mb']:.2f} MB | {r['vtcm_spill_mb']:.2f} MB | "
+            f"**{r['latency']['raw_inference']['mean_ms']:.2f}** | {f['mean_cos_vs_fp32']:.4f} | "
+            f"{f['embedding_sqnr_db']:.1f} dB | {f['margin']:+.4f} | {f['roc_auc']:.4f} |"
+        )
+    sec6.extend([
+        "",
+        "### 6.2 Per-Op HTP v73 Cycle Verification (Confirming `images_0231` & `dfl/Softmax` Elimination)",
+        "",
+        "| Model | Accel Time (`µs`) | No-Wait (`µs`) | Total Cycles | `NCHW→NHWC` Input | `DFL` Box Decode | Top-1 Slowest Op |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | :--- |",
+    ])
+    for p in prof_res:
+        if p["status"] != "ok":
+            sec6.append(f"| `{p['model']}` | `{p['status']}` | — | — | — | — | — |")
+            continue
+        top1 = p["top_10_ops"][0]
+        sec6.append(
+            f"| **`{p['model']}`** | **{p['accelerator_execute_us']:.0f}** | {p['accelerator_no_wait_us']:.0f} | "
+            f"{p['sum_subevent_cycles']:,} | **{p['input_nchw_to_nhwc_pct']:.1f}%** | **{p['dfl_box_decode_pct']:.1f}%** | "
+            f"`{top1['name']}` ({top1['pct']:.1f}%) |"
+        )
+    if mtmct_res:
+        sec6.extend([
+            "",
+            "### 6.3 End-to-End 4-Camera GStreamer MTMCT (`EPFL 6p`, `2,955` frames)",
+            "",
+            "| Configuration | HOTA (%) | DetA (%) | AssA (%) | IDF1 (%) | MOTA (%) | IDSW | Sync FPS | Agg FPS |",
+            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ])
+        for mrun in mtmct_res:
+            m = mrun["metrics"]
+            tp = mrun["pipeline"]["throughput"]
+            sec6.append(
+                f"| **{mrun['label']}** | **{m['HOTA']:.2f}** | {m['DetA']:.2f} | {m['AssA']:.2f} | "
+                f"**{m['IDF1']:.2f}** | {m['MOTA']:.2f} | {m['IDSW']} | {tp['sync_fps']:.1f} | **{tp['aggregate_stream_fps']:.1f}** |"
+            )
+    sec6.append("")
+
+    if md_path.exists():
+        base_md = md_path.read_text(encoding="utf-8").split("## 6. Silicon-Level Optimizations")[0].rstrip()
+        md_path.write_text(base_md + "\n\n" + "\n".join(sec6), encoding="utf-8")
+    else:
+        md_path.write_text("\n".join(sec6), encoding="utf-8")
+    print(f"\n[DONE] Updated Section 6 of {json_path} and {md_path}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="QCS8550 HTP v73 Quantization Research Study.")
     parser.add_argument("--sdk-root", type=Path, default=Path("/opt/qcom/qairt-new/qairt/2.48.0.260626"))
@@ -692,7 +1031,11 @@ def main() -> int:
     parser.add_argument("--warmup", type=int, default=20)
     parser.add_argument("--timed", type=int, default=150)
     parser.add_argument("--eval-frames", type=int, default=48)
+    parser.add_argument("--only-silicon-opt", action="store_true", help="Run only NHWC + MPQ-Slim before/after optimizations.")
     args = parser.parse_args()
+
+    if args.only_silicon_opt:
+        return run_silicon_optimizations(args)
 
     sdk = args.sdk_root.resolve()
     env = qairt_env(sdk)

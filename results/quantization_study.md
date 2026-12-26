@@ -117,3 +117,40 @@
 | `Graph I/O` | 2 | 2,383 | **0.2%** |
 
 *Top 3 slowest ops:* `/conv1/relu/Relu` (10.9%), `image_0231` (5.2%), `/maxpool/MaxPool` (5.1%)
+
+## 6. Silicon-Level Optimizations: Native `NHWC` Input & Surgical `MPQ-Slim`
+
+### 6.1 Single-Model Before → After (Pinned `cpu5` Prime `3.19 GHz`, `30` warmup + `200` timed)
+
+| Model Variant | Size | Spill | `NHWC` | Raw (ms) | E2E (ms) | P / R / IoU vs FP32 | Box MAE | Box SQNR |
+| :--- | ---: | ---: | :---: | ---: | ---: | :--- | ---: | ---: |
+| **YOLOv8n W8A8 (NCHW, before)** | 3.59 MB | 0.00 MB | NO | **4.01** | **3.42** | 0.9939 / 0.9879 / **0.8778** | **2.53 px** | 30.6 dB |
+| **YOLOv8n W8A8 (NHWC, after)** | 3.56 MB | 0.00 MB | YES | **5.85** | **4.70** | 0.9939 / 0.9879 / **0.8778** | **2.53 px** | 30.6 dB |
+| **YOLO11n W8A8 (NCHW, before)** | 3.09 MB | 0.00 MB | NO | **4.42** | **3.73** | 1.0000 / 1.0000 / **0.8868** | **2.44 px** | 30.7 dB |
+| **YOLO11n W8A8 (NHWC, after)** | 3.06 MB | 0.00 MB | YES | **7.25** | **4.91** | 1.0000 / 1.0000 / **0.8868** | **2.44 px** | 30.7 dB |
+| **YOLO11n MPQ-Full (NCHW, before)** | 3.13 MB | 0.00 MB | NO | **4.82** | **4.00** | 1.0000 / 0.9880 / **0.9659** | **0.68 px** | 30.1 dB |
+| **YOLO11n MPQ-Slim (NCHW)** | 3.13 MB | 0.00 MB | NO | **4.68** | **3.89** | 1.0000 / 0.9880 / **0.9632** | **0.76 px** | 30.0 dB |
+| **YOLO11n MPQ-Slim (NHWC, after)** | 3.10 MB | 0.00 MB | YES | **7.77** | **4.89** | 1.0000 / 0.9880 / **0.9632** | **0.76 px** | 30.0 dB |
+
+| ReID Variant | Size | Spill | Raw (ms) | Mean Cos | Emb SQNR | Margin | AUC |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **OSNet-x1.0 W8A8 (NCHW, before)** | 2.67 MB | 0.00 MB | **0.90** | 0.9850 | 15.2 dB | +0.3368 | 0.9800 |
+| **OSNet-x1.0 W8A8 (NHWC, after)** | 2.67 MB | 0.00 MB | **1.36** | 0.9850 | 15.2 dB | +0.3368 | 0.9800 |
+
+### 6.2 Per-Op HTP v73 Cycle Verification (Confirming `images_0231` & `dfl/Softmax` Elimination)
+
+| Model | Accel Time (`µs`) | No-Wait (`µs`) | Total Cycles | `NCHW→NHWC` Input | `DFL` Box Decode | Top-1 Slowest Op |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| **`yolov8n_w8a8_nhwc`** | **2303** | 2239 | 6,735,131 | **0.0%** | **9.6%** | `/model.0/conv/Conv` (7.4%) |
+| **`yolo11n_w8a8_nhwc`** | **2898** | 2832 | 7,793,245 | **0.0%** | **9.9%** | `/model.0/conv/Conv` (6.4%) |
+| **`yolo11n_mpq_slim_nchw`** | **3622** | 3525 | 9,596,256 | **9.1%** | **14.9%** | `images_0231` (9.1%) |
+| **`yolo11n_mpq_slim_nhwc`** | **3091** | 3020 | 8,415,503 | **0.0%** | **16.6%** | `/model.0/conv/Conv` (6.0%) |
+| **`osnet_x1_0_w8a8_nhwc`** | **653** | 592 | 1,074,139 | **0.0%** | **0.0%** | `/conv1/relu/Relu` (14.1%) |
+
+### 6.3 End-to-End 4-Camera GStreamer MTMCT (`EPFL 6p`, `2,955` frames)
+
+| Configuration | HOTA (%) | DetA (%) | AssA (%) | IDF1 (%) | MOTA (%) | IDSW | Sync FPS | Agg FPS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **YOLOv8n W8A8 NHWC + OSNet-x1.0 W8A8 NHWC** | **35.42** | 60.24 | 20.92 | **44.82** | 75.42 | 49 | 38.0 | **152.1** |
+| **YOLO11n W8A8 NHWC + OSNet-x1.0 W8A8 NHWC** | **43.13** | 63.55 | 29.28 | **55.60** | 78.78 | 41 | 35.5 | **142.2** |
+| **YOLO11n MPQ-Slim NHWC + OSNet-x1.0 W8A8 NHWC** | **38.10** | 63.43 | 22.94 | **43.71** | 80.25 | 41 | 34.5 | **138.2** |

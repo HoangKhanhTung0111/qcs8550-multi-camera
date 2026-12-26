@@ -2183,5 +2183,1781 @@
         }
       ]
     }
-  ]
+  ],
+  "silicon_optimizations": {
+    "generated_at": "2026-12-26T23:28:07.581257+00:00",
+    "detectors": [
+      {
+        "label": "YOLOv8n W8A8 (NCHW, before)",
+        "status": "ok",
+        "tag": "yolov8n_int8_w8a8",
+        "bin_path": "models/yolov8n_int8_w8a8.bin",
+        "size_mb": 3.59,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          3,
+          640,
+          640
+        ],
+        "is_nhwc": false,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 4.01,
+            "std_ms": 0.192,
+            "p50_ms": 3.937,
+            "p95_ms": 4.47,
+            "p99_ms": 4.578,
+            "fps": 249.36
+          },
+          "end_to_end": {
+            "mean_ms": 3.421,
+            "std_ms": 0.071,
+            "p50_ms": 3.423,
+            "p95_ms": 3.531,
+            "p99_ms": 3.605,
+            "fps": 292.27
+          }
+        },
+        "fidelity": {
+          "tp": 163,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.9939,
+          "recall": 0.9879,
+          "mean_matched_iou": 0.8778,
+          "box_mae_px": 2.53
+        },
+        "sqnr_db": {
+          "boxes": 30.57,
+          "scores": 16.02
+        }
+      },
+      {
+        "label": "YOLOv8n W8A8 (NHWC, after)",
+        "status": "ok",
+        "tag": "yolov8n_w8a8_nhwc",
+        "bin_path": "outputs/quant_study/yolov8n_w8a8_nhwc.bin",
+        "size_mb": 3.56,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          640,
+          640,
+          3
+        ],
+        "is_nhwc": true,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 5.85,
+            "std_ms": 0.643,
+            "p50_ms": 6.049,
+            "p95_ms": 6.683,
+            "p99_ms": 6.997,
+            "fps": 170.95
+          },
+          "end_to_end": {
+            "mean_ms": 4.698,
+            "std_ms": 0.217,
+            "p50_ms": 4.714,
+            "p95_ms": 5.084,
+            "p99_ms": 5.18,
+            "fps": 212.88
+          }
+        },
+        "fidelity": {
+          "tp": 163,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.9939,
+          "recall": 0.9879,
+          "mean_matched_iou": 0.8778,
+          "box_mae_px": 2.53
+        },
+        "sqnr_db": {
+          "boxes": 30.57,
+          "scores": 16.02
+        }
+      },
+      {
+        "label": "YOLO11n W8A8 (NCHW, before)",
+        "status": "ok",
+        "tag": "yolo11n_int8_w8a8",
+        "bin_path": "models/yolo11n_int8_w8a8.bin",
+        "size_mb": 3.09,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          3,
+          640,
+          640
+        ],
+        "is_nhwc": false,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 4.424,
+            "std_ms": 0.805,
+            "p50_ms": 4.337,
+            "p95_ms": 4.958,
+            "p99_ms": 5.207,
+            "fps": 226.05
+          },
+          "end_to_end": {
+            "mean_ms": 3.732,
+            "std_ms": 0.076,
+            "p50_ms": 3.714,
+            "p95_ms": 3.864,
+            "p99_ms": 3.906,
+            "fps": 267.94
+          }
+        },
+        "fidelity": {
+          "tp": 167,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_matched_iou": 0.8868,
+          "box_mae_px": 2.44
+        },
+        "sqnr_db": {
+          "boxes": 30.71,
+          "scores": 18.8
+        }
+      },
+      {
+        "label": "YOLO11n W8A8 (NHWC, after)",
+        "status": "ok",
+        "tag": "yolo11n_w8a8_nhwc",
+        "bin_path": "outputs/quant_study/yolo11n_w8a8_nhwc.bin",
+        "size_mb": 3.06,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          640,
+          640,
+          3
+        ],
+        "is_nhwc": true,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 7.251,
+            "std_ms": 0.938,
+            "p50_ms": 7.411,
+            "p95_ms": 8.362,
+            "p99_ms": 8.471,
+            "fps": 137.91
+          },
+          "end_to_end": {
+            "mean_ms": 4.907,
+            "std_ms": 0.268,
+            "p50_ms": 4.909,
+            "p95_ms": 5.233,
+            "p99_ms": 5.489,
+            "fps": 203.79
+          }
+        },
+        "fidelity": {
+          "tp": 167,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_matched_iou": 0.8868,
+          "box_mae_px": 2.44
+        },
+        "sqnr_db": {
+          "boxes": 30.71,
+          "scores": 18.8
+        }
+      },
+      {
+        "label": "YOLO11n MPQ-Full (NCHW, before)",
+        "status": "ok",
+        "tag": "y11_mpq_dfl16",
+        "bin_path": "outputs/quant_study/y11_mpq_dfl16.bin",
+        "size_mb": 3.13,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          3,
+          640,
+          640
+        ],
+        "is_nhwc": false,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 4.816,
+            "std_ms": 0.309,
+            "p50_ms": 4.694,
+            "p95_ms": 5.283,
+            "p99_ms": 5.443,
+            "fps": 207.62
+          },
+          "end_to_end": {
+            "mean_ms": 4.004,
+            "std_ms": 0.098,
+            "p50_ms": 3.985,
+            "p95_ms": 4.163,
+            "p99_ms": 4.316,
+            "fps": 249.73
+          }
+        },
+        "fidelity": {
+          "tp": 165,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.988,
+          "mean_matched_iou": 0.9659,
+          "box_mae_px": 0.68
+        },
+        "sqnr_db": {
+          "boxes": 30.12,
+          "scores": 19.42
+        }
+      },
+      {
+        "label": "YOLO11n MPQ-Slim (NCHW)",
+        "status": "ok",
+        "tag": "yolo11n_mpq_slim_nchw",
+        "bin_path": "outputs/quant_study/yolo11n_mpq_slim_nchw.bin",
+        "size_mb": 3.13,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          3,
+          640,
+          640
+        ],
+        "is_nhwc": false,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 4.68,
+            "std_ms": 0.3,
+            "p50_ms": 4.583,
+            "p95_ms": 5.168,
+            "p99_ms": 5.235,
+            "fps": 213.67
+          },
+          "end_to_end": {
+            "mean_ms": 3.891,
+            "std_ms": 0.624,
+            "p50_ms": 3.833,
+            "p95_ms": 3.948,
+            "p99_ms": 4.194,
+            "fps": 256.98
+          }
+        },
+        "fidelity": {
+          "tp": 165,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.988,
+          "mean_matched_iou": 0.9632,
+          "box_mae_px": 0.76
+        },
+        "sqnr_db": {
+          "boxes": 30.03,
+          "scores": 19.42
+        }
+      },
+      {
+        "label": "YOLO11n MPQ-Slim (NHWC, after)",
+        "status": "ok",
+        "tag": "yolo11n_mpq_slim_nhwc",
+        "bin_path": "outputs/quant_study/yolo11n_mpq_slim_nhwc.bin",
+        "size_mb": 3.1,
+        "vtcm_spill_mb": 0.0,
+        "input_dims": [
+          1,
+          640,
+          640,
+          3
+        ],
+        "is_nhwc": true,
+        "input_dtype_hex": "0x0408",
+        "u8_fastpath": true,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 7.768,
+            "std_ms": 0.818,
+            "p50_ms": 7.967,
+            "p95_ms": 8.652,
+            "p99_ms": 8.772,
+            "fps": 128.73
+          },
+          "end_to_end": {
+            "mean_ms": 4.886,
+            "std_ms": 0.252,
+            "p50_ms": 4.947,
+            "p95_ms": 5.177,
+            "p99_ms": 5.294,
+            "fps": 204.65
+          }
+        },
+        "fidelity": {
+          "tp": 165,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.988,
+          "mean_matched_iou": 0.9632,
+          "box_mae_px": 0.76
+        },
+        "sqnr_db": {
+          "boxes": 30.03,
+          "scores": 19.42
+        }
+      }
+    ],
+    "reid": [
+      {
+        "label": "OSNet-x1.0 W8A8 (NCHW, before)",
+        "status": "ok",
+        "tag": "osnet_x1_0_int8",
+        "bin_path": "models/osnet_x1_0_int8.bin",
+        "size_mb": 2.67,
+        "vtcm_spill_mb": 0.0,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 0.895,
+            "std_ms": 0.128,
+            "p50_ms": 0.84,
+            "p95_ms": 1.098,
+            "p99_ms": 1.346,
+            "fps": 1116.8
+          }
+        },
+        "fidelity": {
+          "mean_cos_vs_fp32": 0.985,
+          "min_cos_vs_fp32": 0.9045,
+          "embedding_sqnr_db": 15.24,
+          "mean_same_cos": 0.8449,
+          "mean_diff_cos": 0.5081,
+          "margin": 0.3368,
+          "roc_auc": 0.98
+        }
+      },
+      {
+        "label": "OSNet-x1.0 W8A8 (NHWC, after)",
+        "status": "ok",
+        "tag": "osnet_x1_0_w8a8_nhwc",
+        "bin_path": "outputs/quant_study/osnet_x1_0_w8a8_nhwc.bin",
+        "size_mb": 2.67,
+        "vtcm_spill_mb": 0.0,
+        "latency": {
+          "raw_inference": {
+            "mean_ms": 1.363,
+            "std_ms": 0.2,
+            "p50_ms": 1.264,
+            "p95_ms": 1.832,
+            "p99_ms": 1.928,
+            "fps": 733.62
+          }
+        },
+        "fidelity": {
+          "mean_cos_vs_fp32": 0.985,
+          "min_cos_vs_fp32": 0.9045,
+          "embedding_sqnr_db": 15.24,
+          "mean_same_cos": 0.8449,
+          "mean_diff_cos": 0.5081,
+          "margin": 0.3368,
+          "roc_auc": 0.98
+        }
+      }
+    ],
+    "htp_profiles": [
+      {
+        "model": "yolov8n_w8a8_nhwc",
+        "status": "ok",
+        "hvx_threads": 4,
+        "accelerator_execute_us": 2303.0,
+        "accelerator_no_wait_us": 2239.0,
+        "total_cycles": 6735131,
+        "sum_subevent_cycles": 6735131,
+        "input_nchw_to_nhwc_pct": 0.0,
+        "c2psa_model10_pct": 0.61,
+        "dfl_box_decode_pct": 9.61,
+        "by_category": [
+          {
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "cycles": 2988814,
+            "count": 115,
+            "pct": 44.38
+          },
+          {
+            "category": "Conv / DWConv",
+            "cycles": 1507937,
+            "count": 64,
+            "pct": 22.39
+          },
+          {
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "cycles": 973418,
+            "count": 35,
+            "pct": 14.45
+          },
+          {
+            "category": "Transpose / Layout",
+            "cycles": 460665,
+            "count": 3,
+            "pct": 6.84
+          },
+          {
+            "category": "Attention / Softmax / MatMul",
+            "cycles": 442760,
+            "count": 1,
+            "pct": 6.57
+          },
+          {
+            "category": "ElementWise (Add/Mul/Sub/Div)",
+            "cycles": 191334,
+            "count": 12,
+            "pct": 2.84
+          },
+          {
+            "category": "Resize (Upsample)",
+            "cycles": 111052,
+            "count": 2,
+            "pct": 1.65
+          },
+          {
+            "category": "Pooling",
+            "cycles": 55983,
+            "count": 3,
+            "pct": 0.83
+          },
+          {
+            "category": "Graph I/O",
+            "cycles": 3168,
+            "count": 2,
+            "pct": 0.05
+          }
+        ],
+        "top_10_ops": [
+          {
+            "cycles": 496255,
+            "pct": 7.37,
+            "category": "Conv / DWConv",
+            "name": "/model.0/conv/Conv"
+          },
+          {
+            "cycles": 477183,
+            "pct": 7.08,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.0/act/Mul"
+          },
+          {
+            "cycles": 442760,
+            "pct": 6.57,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.22/dfl/Softmax"
+          },
+          {
+            "cycles": 335969,
+            "pct": 4.99,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.22/Concat_output_0_012"
+          },
+          {
+            "cycles": 300389,
+            "pct": 4.46,
+            "category": "Transpose / Layout",
+            "name": "/model.22/Sigmoid_output_0_021"
+          },
+          {
+            "cycles": 218373,
+            "pct": 3.24,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.22/Reshape_3"
+          },
+          {
+            "cycles": 201027,
+            "pct": 2.98,
+            "category": "Conv / DWConv",
+            "name": "/model.1/conv/Conv"
+          },
+          {
+            "cycles": 167755,
+            "pct": 2.49,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.22/Sigmoid"
+          },
+          {
+            "cycles": 134476,
+            "pct": 2.0,
+            "category": "Conv / DWConv",
+            "name": "/model.2/cv2/conv/Conv"
+          },
+          {
+            "cycles": 128242,
+            "pct": 1.9,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.2/cv2/act/Mul"
+          }
+        ]
+      },
+      {
+        "model": "yolo11n_w8a8_nhwc",
+        "status": "ok",
+        "hvx_threads": 4,
+        "accelerator_execute_us": 2898.0,
+        "accelerator_no_wait_us": 2832.0,
+        "total_cycles": 7793245,
+        "sum_subevent_cycles": 7793245,
+        "input_nchw_to_nhwc_pct": 0.0,
+        "c2psa_model10_pct": 10.28,
+        "dfl_box_decode_pct": 9.87,
+        "by_category": [
+          {
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "cycles": 3329547,
+            "count": 155,
+            "pct": 42.72
+          },
+          {
+            "category": "Conv / DWConv",
+            "cycles": 1540563,
+            "count": 85,
+            "pct": 19.77
+          },
+          {
+            "category": "Attention / Softmax / MatMul",
+            "cycles": 1117223,
+            "count": 13,
+            "pct": 14.34
+          },
+          {
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "cycles": 955721,
+            "count": 40,
+            "pct": 12.26
+          },
+          {
+            "category": "Transpose / Layout",
+            "cycles": 493386,
+            "count": 8,
+            "pct": 6.33
+          },
+          {
+            "category": "ElementWise (Add/Mul/Sub/Div)",
+            "cycles": 185451,
+            "count": 19,
+            "pct": 2.38
+          },
+          {
+            "category": "Resize (Upsample)",
+            "cycles": 111504,
+            "count": 2,
+            "pct": 1.43
+          },
+          {
+            "category": "Pooling",
+            "cycles": 56445,
+            "count": 3,
+            "pct": 0.72
+          },
+          {
+            "category": "Graph I/O",
+            "cycles": 3405,
+            "count": 2,
+            "pct": 0.04
+          }
+        ],
+        "top_10_ops": [
+          {
+            "cycles": 495456,
+            "pct": 6.36,
+            "category": "Conv / DWConv",
+            "name": "/model.0/conv/Conv"
+          },
+          {
+            "cycles": 485932,
+            "pct": 6.24,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.23/dfl/Softmax"
+          },
+          {
+            "cycles": 476392,
+            "pct": 6.11,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.0/act/Mul"
+          },
+          {
+            "cycles": 323471,
+            "pct": 4.15,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.23/Concat_output_0_012"
+          },
+          {
+            "cycles": 277566,
+            "pct": 3.56,
+            "category": "Transpose / Layout",
+            "name": "/model.23/Sigmoid_output_0_021"
+          },
+          {
+            "cycles": 252360,
+            "pct": 3.24,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.2/cv2/act/Mul"
+          },
+          {
+            "cycles": 237167,
+            "pct": 3.04,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.10/m/m.0/attn/MatMul_1"
+          },
+          {
+            "cycles": 221796,
+            "pct": 2.85,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.23/Reshape_3"
+          },
+          {
+            "cycles": 216749,
+            "pct": 2.78,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.10/m/m.0/attn/Softmax"
+          },
+          {
+            "cycles": 205962,
+            "pct": 2.64,
+            "category": "Conv / DWConv",
+            "name": "/model.1/conv/Conv"
+          }
+        ]
+      },
+      {
+        "model": "yolo11n_mpq_slim_nchw",
+        "status": "ok",
+        "hvx_threads": 4,
+        "accelerator_execute_us": 3622.0,
+        "accelerator_no_wait_us": 3525.0,
+        "total_cycles": 9596256,
+        "sum_subevent_cycles": 9596256,
+        "input_nchw_to_nhwc_pct": 9.13,
+        "c2psa_model10_pct": 8.7,
+        "dfl_box_decode_pct": 14.94,
+        "by_category": [
+          {
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "cycles": 3344930,
+            "count": 155,
+            "pct": 34.86
+          },
+          {
+            "category": "Conv / DWConv",
+            "cycles": 1961992,
+            "count": 85,
+            "pct": 20.45
+          },
+          {
+            "category": "Transpose / Layout",
+            "cycles": 1483703,
+            "count": 10,
+            "pct": 15.46
+          },
+          {
+            "category": "Attention / Softmax / MatMul",
+            "cycles": 1122220,
+            "count": 13,
+            "pct": 11.69
+          },
+          {
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "cycles": 975817,
+            "count": 40,
+            "pct": 10.17
+          },
+          {
+            "category": "ElementWise (Add/Mul/Sub/Div)",
+            "cycles": 516471,
+            "count": 19,
+            "pct": 5.38
+          },
+          {
+            "category": "Resize (Upsample)",
+            "cycles": 114519,
+            "count": 2,
+            "pct": 1.19
+          },
+          {
+            "category": "Pooling",
+            "cycles": 56752,
+            "count": 3,
+            "pct": 0.59
+          },
+          {
+            "category": "Graph I/O",
+            "cycles": 19852,
+            "count": 2,
+            "pct": 0.21
+          }
+        ],
+        "top_10_ops": [
+          {
+            "cycles": 876050,
+            "pct": 9.13,
+            "category": "Transpose / Layout",
+            "name": "images_0231"
+          },
+          {
+            "cycles": 694909,
+            "pct": 7.24,
+            "category": "Conv / DWConv",
+            "name": "/model.0/conv/Conv"
+          },
+          {
+            "cycles": 478544,
+            "pct": 4.99,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.0/act/Mul"
+          },
+          {
+            "cycles": 462547,
+            "pct": 4.82,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.23/dfl/Softmax"
+          },
+          {
+            "cycles": 331492,
+            "pct": 3.45,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.23/Concat_output_0_012"
+          },
+          {
+            "cycles": 296939,
+            "pct": 3.09,
+            "category": "ElementWise (Add/Mul/Sub/Div)",
+            "name": "/model.23/Mul_2"
+          },
+          {
+            "cycles": 275557,
+            "pct": 2.87,
+            "category": "Transpose / Layout",
+            "name": "/model.23/Sigmoid_output_0_021"
+          },
+          {
+            "cycles": 254077,
+            "pct": 2.65,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.2/cv2/act/Mul"
+          },
+          {
+            "cycles": 243828,
+            "pct": 2.54,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.10/m/m.0/attn/MatMul_1"
+          },
+          {
+            "cycles": 240034,
+            "pct": 2.5,
+            "category": "Conv / DWConv",
+            "name": "/model.23/dfl/conv/Conv"
+          }
+        ]
+      },
+      {
+        "model": "yolo11n_mpq_slim_nhwc",
+        "status": "ok",
+        "hvx_threads": 4,
+        "accelerator_execute_us": 3091.0,
+        "accelerator_no_wait_us": 3020.0,
+        "total_cycles": 8415503,
+        "sum_subevent_cycles": 8415503,
+        "input_nchw_to_nhwc_pct": 0.0,
+        "c2psa_model10_pct": 9.61,
+        "dfl_box_decode_pct": 16.55,
+        "by_category": [
+          {
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "cycles": 3326806,
+            "count": 155,
+            "pct": 39.53
+          },
+          {
+            "category": "Conv / DWConv",
+            "cycles": 1774576,
+            "count": 85,
+            "pct": 21.09
+          },
+          {
+            "category": "Attention / Softmax / MatMul",
+            "cycles": 1096323,
+            "count": 13,
+            "pct": 13.03
+          },
+          {
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "cycles": 952388,
+            "count": 40,
+            "pct": 11.32
+          },
+          {
+            "category": "Transpose / Layout",
+            "cycles": 600846,
+            "count": 9,
+            "pct": 7.14
+          },
+          {
+            "category": "ElementWise (Add/Mul/Sub/Div)",
+            "cycles": 491232,
+            "count": 19,
+            "pct": 5.84
+          },
+          {
+            "category": "Resize (Upsample)",
+            "cycles": 112497,
+            "count": 2,
+            "pct": 1.34
+          },
+          {
+            "category": "Pooling",
+            "cycles": 55841,
+            "count": 3,
+            "pct": 0.66
+          },
+          {
+            "category": "Graph I/O",
+            "cycles": 4994,
+            "count": 2,
+            "pct": 0.06
+          }
+        ],
+        "top_10_ops": [
+          {
+            "cycles": 500869,
+            "pct": 5.95,
+            "category": "Conv / DWConv",
+            "name": "/model.0/conv/Conv"
+          },
+          {
+            "cycles": 476332,
+            "pct": 5.66,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.0/act/Mul"
+          },
+          {
+            "cycles": 456992,
+            "pct": 5.43,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.23/dfl/Softmax"
+          },
+          {
+            "cycles": 321852,
+            "pct": 3.82,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.23/Concat_output_0_012"
+          },
+          {
+            "cycles": 275406,
+            "pct": 3.27,
+            "category": "Transpose / Layout",
+            "name": "/model.23/Sigmoid_output_0_021"
+          },
+          {
+            "cycles": 275186,
+            "pct": 3.27,
+            "category": "ElementWise (Add/Mul/Sub/Div)",
+            "name": "/model.23/Mul_2"
+          },
+          {
+            "cycles": 252044,
+            "pct": 2.99,
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "name": "/model.2/cv2/act/Mul"
+          },
+          {
+            "cycles": 242213,
+            "pct": 2.88,
+            "category": "Attention / Softmax / MatMul",
+            "name": "/model.10/m/m.0/attn/MatMul_1"
+          },
+          {
+            "cycles": 241902,
+            "pct": 2.87,
+            "category": "Conv / DWConv",
+            "name": "/model.23/dfl/conv/Conv"
+          },
+          {
+            "cycles": 221400,
+            "pct": 2.63,
+            "category": "DataMove (Split/Slice/Concat/Reshape)",
+            "name": "/model.23/Reshape_3"
+          }
+        ]
+      },
+      {
+        "model": "osnet_x1_0_w8a8_nhwc",
+        "status": "ok",
+        "hvx_threads": 4,
+        "accelerator_execute_us": 653.0,
+        "accelerator_no_wait_us": 592.0,
+        "total_cycles": 1074139,
+        "sum_subevent_cycles": 1074139,
+        "input_nchw_to_nhwc_pct": 0.0,
+        "c2psa_model10_pct": 0.0,
+        "dfl_box_decode_pct": 0.0,
+        "by_category": [
+          {
+            "category": "Conv / DWConv",
+            "cycles": 1003051,
+            "count": 385,
+            "pct": 93.38
+          },
+          {
+            "category": "Pooling",
+            "cycles": 63345,
+            "count": 2,
+            "pct": 5.9
+          },
+          {
+            "category": "Activation (SiLU/ReLU/Sigmoid)",
+            "cycles": 3351,
+            "count": 1,
+            "pct": 0.31
+          },
+          {
+            "category": "Other",
+            "cycles": 3133,
+            "count": 2,
+            "pct": 0.29
+          },
+          {
+            "category": "Graph I/O",
+            "cycles": 1259,
+            "count": 2,
+            "pct": 0.12
+          },
+          {
+            "category": "Transpose / Layout",
+            "cycles": 0,
+            "count": 1,
+            "pct": 0.0
+          }
+        ],
+        "top_10_ops": [
+          {
+            "cycles": 150867,
+            "pct": 14.05,
+            "category": "Conv / DWConv",
+            "name": "/conv1/relu/Relu"
+          },
+          {
+            "cycles": 56295,
+            "pct": 5.24,
+            "category": "Pooling",
+            "name": "/maxpool/MaxPool"
+          },
+          {
+            "cycles": 41874,
+            "pct": 3.9,
+            "category": "Conv / DWConv",
+            "name": "/conv2/conv2.1/Relu"
+          },
+          {
+            "cycles": 41140,
+            "pct": 3.83,
+            "category": "Conv / DWConv",
+            "name": "/conv2/conv2.0/Relu"
+          },
+          {
+            "cycles": 28379,
+            "pct": 2.64,
+            "category": "Conv / DWConv",
+            "name": "/conv2/conv2.2/conv2.2.1/AveragePool"
+          },
+          {
+            "cycles": 18072,
+            "pct": 1.68,
+            "category": "Conv / DWConv",
+            "name": "/conv2/conv2.0/gate_3/Mul"
+          },
+          {
+            "cycles": 15812,
+            "pct": 1.47,
+            "category": "Conv / DWConv",
+            "name": "/conv3/conv3.0/Relu"
+          },
+          {
+            "cycles": 15500,
+            "pct": 1.44,
+            "category": "Conv / DWConv",
+            "name": "/conv2/conv2.1/gate_3/Mul"
+          },
+          {
+            "cycles": 15482,
+            "pct": 1.44,
+            "category": "Conv / DWConv",
+            "name": "/conv3/conv3.1/Relu"
+          },
+          {
+            "cycles": 13953,
+            "pct": 1.3,
+            "category": "Conv / DWConv",
+            "name": "/conv3/conv3.2/conv3.2.1/AveragePool"
+          }
+        ]
+      }
+    ],
+    "mtmct_e2e": [
+      {
+        "label": "YOLOv8n W8A8 NHWC + OSNet-x1.0 W8A8 NHWC",
+        "metrics": {
+          "eval_frames": 115,
+          "max_dist_cells": 6.0,
+          "HOTA": 35.42,
+          "DetA": 60.24,
+          "AssA": 20.92,
+          "LocA": 80.31,
+          "IDF1": 44.82,
+          "IDP": 42.61,
+          "IDR": 47.27,
+          "MOTA": 75.42,
+          "Precision": 88.64,
+          "Recall": 98.32,
+          "TP": 468,
+          "FP": 60,
+          "FN": 8,
+          "IDSW": 49,
+          "Frag": 3,
+          "mean_loc_err_cells": 1.57,
+          "num_gt_ids": 6,
+          "num_pred_ids": 28,
+          "cross_cam_ids": 28
+        },
+        "pipeline": {
+          "stream_backend": "gstreamer",
+          "detector_backend": "qnn_htp_int8",
+          "reid_backend": "qnn_htp_int8",
+          "use_homography": true,
+          "num_cameras": 4,
+          "start_frame": 0,
+          "processed_sync_frames": 2955,
+          "processed_camera_frames": 11820,
+          "wall_elapsed_s": 77.786,
+          "timings_per_sync_step_ms": {
+            "decode_ms": 0.489,
+            "detect_4cam_ms": 21.698,
+            "track_4cam_ms": 1.308,
+            "reid_adaptive_ms": 1.366,
+            "assoc_ms": 1.315,
+            "total_ms": 26.298
+          },
+          "throughput": {
+            "sync_fps": 38.03,
+            "aggregate_stream_fps": 152.1
+          },
+          "peak_rss_mb": 400.13,
+          "reid_stats": {
+            "num_global_ids": 32,
+            "cross_cam_ids": 28,
+            "same_cam_collisions": 0,
+            "cameras_per_id": {
+              "1": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "2": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "3": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "4": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "5": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "6": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "7": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "8": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "9": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "10": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "11": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "12": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "13": [
+                "c0",
+                "c2",
+                "c3"
+              ],
+              "14": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "15": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "16": [
+                "c0"
+              ],
+              "17": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "18": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "19": [
+                "c0",
+                "c1"
+              ],
+              "20": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "21": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "22": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "23": [
+                "c1"
+              ],
+              "24": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "25": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "26": [
+                "c2"
+              ],
+              "27": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "28": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "29": [
+                "c0",
+                "c1"
+              ],
+              "30": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "31": [
+                "c2"
+              ],
+              "32": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ]
+            },
+            "reid_extractions": 2822,
+            "total_observations": 37540,
+            "reid_skip_ratio": 0.9248
+          }
+        }
+      },
+      {
+        "label": "YOLO11n W8A8 NHWC + OSNet-x1.0 W8A8 NHWC",
+        "metrics": {
+          "eval_frames": 115,
+          "max_dist_cells": 6.0,
+          "HOTA": 43.13,
+          "DetA": 63.55,
+          "AssA": 29.28,
+          "LocA": 81.66,
+          "IDF1": 55.6,
+          "IDP": 53.05,
+          "IDR": 58.4,
+          "MOTA": 78.78,
+          "Precision": 89.69,
+          "Recall": 98.74,
+          "TP": 470,
+          "FP": 54,
+          "FN": 6,
+          "IDSW": 41,
+          "Frag": 3,
+          "mean_loc_err_cells": 1.43,
+          "num_gt_ids": 6,
+          "num_pred_ids": 29,
+          "cross_cam_ids": 33
+        },
+        "pipeline": {
+          "stream_backend": "gstreamer",
+          "detector_backend": "qnn_htp_int8",
+          "reid_backend": "qnn_htp_int8",
+          "use_homography": true,
+          "num_cameras": 4,
+          "start_frame": 0,
+          "processed_sync_frames": 2955,
+          "processed_camera_frames": 11820,
+          "wall_elapsed_s": 83.195,
+          "timings_per_sync_step_ms": {
+            "decode_ms": 0.475,
+            "detect_4cam_ms": 23.356,
+            "track_4cam_ms": 1.348,
+            "reid_adaptive_ms": 1.421,
+            "assoc_ms": 1.407,
+            "total_ms": 28.136
+          },
+          "throughput": {
+            "sync_fps": 35.54,
+            "aggregate_stream_fps": 142.17
+          },
+          "peak_rss_mb": 462.6,
+          "reid_stats": {
+            "num_global_ids": 37,
+            "cross_cam_ids": 33,
+            "same_cam_collisions": 0,
+            "cameras_per_id": {
+              "1": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "2": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "3": [
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "4": [
+                "c3"
+              ],
+              "5": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "6": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "7": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "8": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "9": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "10": [
+                "c1"
+              ],
+              "11": [
+                "c1"
+              ],
+              "12": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "13": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "14": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "15": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "16": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "17": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "18": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "19": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "20": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "21": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "22": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "23": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "24": [
+                "c1",
+                "c3"
+              ],
+              "25": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "26": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "27": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "28": [
+                "c0",
+                "c1",
+                "c3"
+              ],
+              "29": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "30": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "31": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "32": [
+                "c0"
+              ],
+              "33": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "34": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "35": [
+                "c0",
+                "c1"
+              ],
+              "36": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "37": [
+                "c1",
+                "c2"
+              ]
+            },
+            "reid_extractions": 2858,
+            "total_observations": 38217,
+            "reid_skip_ratio": 0.9252
+          }
+        }
+      },
+      {
+        "label": "YOLO11n MPQ-Slim NHWC + OSNet-x1.0 W8A8 NHWC",
+        "metrics": {
+          "eval_frames": 115,
+          "max_dist_cells": 6.0,
+          "HOTA": 38.1,
+          "DetA": 63.43,
+          "AssA": 22.94,
+          "LocA": 80.92,
+          "IDF1": 43.71,
+          "IDP": 41.97,
+          "IDR": 45.59,
+          "MOTA": 80.25,
+          "Precision": 90.91,
+          "Recall": 98.74,
+          "TP": 470,
+          "FP": 47,
+          "FN": 6,
+          "IDSW": 41,
+          "Frag": 3,
+          "mean_loc_err_cells": 1.49,
+          "num_gt_ids": 6,
+          "num_pred_ids": 29,
+          "cross_cam_ids": 32
+        },
+        "pipeline": {
+          "stream_backend": "gstreamer",
+          "detector_backend": "qnn_htp_int8",
+          "reid_backend": "qnn_htp_int8",
+          "use_homography": true,
+          "num_cameras": 4,
+          "start_frame": 0,
+          "processed_sync_frames": 2955,
+          "processed_camera_frames": 11820,
+          "wall_elapsed_s": 85.598,
+          "timings_per_sync_step_ms": {
+            "decode_ms": 0.481,
+            "detect_4cam_ms": 24.175,
+            "track_4cam_ms": 1.341,
+            "reid_adaptive_ms": 1.421,
+            "assoc_ms": 1.402,
+            "total_ms": 28.951
+          },
+          "throughput": {
+            "sync_fps": 34.54,
+            "aggregate_stream_fps": 138.16
+          },
+          "peak_rss_mb": 489.82,
+          "reid_stats": {
+            "num_global_ids": 33,
+            "cross_cam_ids": 32,
+            "same_cam_collisions": 0,
+            "cameras_per_id": {
+              "1": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "2": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "3": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "4": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "5": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "6": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "7": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "8": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "9": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "10": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "11": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "12": [
+                "c0",
+                "c1",
+                "c3"
+              ],
+              "13": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "14": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "15": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "16": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "17": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "18": [
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "19": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "20": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "21": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "22": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "23": [
+                "c0",
+                "c2",
+                "c3"
+              ],
+              "24": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "25": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "26": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "27": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "28": [
+                "c0",
+                "c1"
+              ],
+              "29": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "30": [
+                "c0",
+                "c1",
+                "c2",
+                "c3"
+              ],
+              "31": [
+                "c2"
+              ],
+              "32": [
+                "c0",
+                "c1"
+              ],
+              "33": [
+                "c0",
+                "c2"
+              ]
+            },
+            "reid_extractions": 2831,
+            "total_observations": 38154,
+            "reid_skip_ratio": 0.9258
+          }
+        }
+      }
+    ]
+  }
 }
