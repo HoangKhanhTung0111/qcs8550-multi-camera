@@ -121,9 +121,10 @@ Stress-tested on **Wildtrack (`50` timesteps × `7` HD `1080p` cameras = `350` f
 | :--- | :--- | :--- |
 | **`EPFL 6p` Low Density (`1–3` people)** | **`HOTA 68.77%` / `IDF1 91.01%` / `MOTA 91.95%` / `IDSW 1`** | Near-production accuracy in sparse indoor scenes |
 | **`EPFL 6p` High Density (`4–6` people)** | `HOTA 39.94%` / `IDF1 49.64%` / `MOTA 75.84%` / `IDSW 40` | **97.6% of `IDSW`** happen when `≥4` people interact |
-| **`Wildtrack` 7-Cam `1080p` (`70` IDs)** | **`75.9 agg FPS`** (`det 32.1`, **`reid 33.9`**, `assoc 21.1 ms`); `HOTA 17.54%` / `IDF1 24.05%` (`@1.0m`) | **Bottleneck flips to ReID** (`skip: 92.5% → 57.0%`); `61.2%` of FN are occluded crowds, `58.2%` of IDSW are crowd crossings |
-| **Gallery Stress (`G = 2,000`, `3.91 MB`)** | Naive Hungarian **`63.05 ms` → Top-K (`K=10`) + Cap `3.15 ms`** | **`19.99×` speedup** keeping association real-time |
-| **Projected 1× QCS8550 Capacity** | **`12` cams @ `15.6 FPS`** (`360×288` indoor) / **`4` cams @ `19.0 FPS`** (`1080p` dense) | Real-time CCTV multi-stream headroom verified |
+| **`Wildtrack` 7-Cam `1080p` (Before)** | `HOTA 17.54%` / `IDF1 24.05%` / `MOTA -3.10%` (`IDSW 225`, `reid 32.9 ms`, `84.7 agg FPS`) | Per-view ReID + wide gate bottlenecked dense `1080p` |
+| **`Wildtrack` 7-Cam `1080p` (After)** ⭐ | **`HOTA 23.65%` / `IDF1 33.86%` / `MOTA +19.09%`** (`IDSW 162`, **`reid 11.2 ms`**, **`131.1 agg FPS`**, `skip 88.2%`) | **Best-View-1 ReID + Scale-Aware Gate + Strict ROI** (`+22.19 pp MOTA`, `2.9×` faster ReID/assoc) |
+| **Gallery Stress (`G = 2,000`, `3.91 MB`)** | Naive Hungarian **`56.10 ms` → Top-K (`K=10`) + Cap `4.20 ms`** | **`13.36×` speedup** keeping association real-time |
+| **Projected 1× QCS8550 Capacity** | **`12` cams @ `15.5 FPS`** (`360×288` indoor) / **`8` cams @ `16.4 FPS`** (`1080p` dense) | Full real-time CCTV headroom across **7–8 HD cameras** |
 
 ---
 

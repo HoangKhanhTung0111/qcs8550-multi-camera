@@ -101,30 +101,31 @@ Raw data: [results/scale_and_failure_analysis.md](../results/scale_and_failure_a
 
 We streamed `50` synchronized timesteps (`2 FPS` cadence, `1920×1080` PNGs) across all **7 calibrated cameras (`C1..C7`)** from EPFL's official Wildtrack archive (`calibration sanity check: mean_err = 0.109 m / 10.9 cm` across `141` GT bounding boxes). Scene density averages **`23.26` people/frame** (peak **`40`**, **`70` unique GT IDs** — **`11.7×` more identities** than `EPFL 6p`).
 
-| Configuration (All `W8A8`, `0 MB` Spill) | HOTA @0.5m / @1.0m | IDF1 @0.5m / @1.0m | MOTA @0.5m / @1.0m | IDSW @1.0m | Det (`7×`) | ReID (`7×`) | Assoc | Total (excl. PNG) | Agg FPS |
+| Configuration (All `W8A8`, `0 MB` Spill) | HOTA @0.5m / @1.0m | IDF1 @0.5m / @1.0m | MOTA @0.5m / @1.0m | IDSW @1.0m | ReID (`7×`) | Assoc | Total (excl. PNG) | Skip | Agg FPS |
 | :--- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`YOLO11n` + `OSNet-x1.0`** | 10.77% / **17.54%** | 19.47% / **24.05%** | -28.89% / **-3.10%** | **225** | 32.08 ms | **33.86 ms** | 21.14 ms | **92.24 ms** | **75.9 FPS** |
-| `YOLOv8n` + `OSNet-x0.25` | 10.34% / 17.07% | 20.59% / 24.07% | -31.38% / -5.50% | 247 | 28.90 ms | **32.74 ms** | 21.68 ms | 89.42 ms | 78.3 FPS |
+| `YOLO11n` + `OSNet-x1.0` (**Before**: Unoptimized) | 10.77% / 17.54% | 19.47% / 24.05% | -28.89% / -3.10% | 225 | 32.85 ms | 14.06 ms | 82.63 ms | 57.0% | 84.7 FPS |
+| **`YOLO11n` + `OSNet-x1.0` (After: Best-View-1 + ROI + Gate)** | **14.27% / 23.65%** | **28.43% / 33.86%** | **-4.99% / +19.09%** | **162** | **11.24 ms** | **4.80 ms** | **53.41 ms** | **88.2%** | **131.1 FPS** |
+| **`YOLOv8n` + `OSNet-x0.25` (After: Best-View-1 + ROI + Gate)** | 13.75% / 23.46% | 28.74% / **34.63%** | -5.76% / **+22.18%** | **160** | **10.78 ms** | **5.35 ms** | **49.78 ms** | **89.7%** | **140.6 FPS** |
 
-**Critical Bottleneck Inversion Discovery:**
-- On **sparse indoor `EPFL 6p`** (`1–6` people, `25 FPS`), **Detector** dominates (`76%` of step time) and **Adaptive ReID** is tiny (`1.33 ms`, `skip = 92.5%`).
-- On **dense outdoor `Wildtrack 1080p`** (`23–40` people, `2 FPS`), **Adaptive ReID flips into the #1 bottleneck** (`33.86 ms`, `36.7%` of compute, `skip` drops to `57.0%`) and **Association jumps `14×`** (`1.49 → 21.14 ms`).
-- **Takeaway for production:** Optimizing only the detector is insufficient for crowded scenes — scaling requires **batched NPU ReID (`batch=8/16`)**, **density-adaptive keyframe interval `K`**, and **Top-K candidate gating**.
+**What Caused the Before → After Jump (`YOLO11n + OSNet-x1.0`):**
+1. **Cluster-Level Best-View-1 ReID (`reid: 32.85 → 11.24 ms`, `skip: 57.0% → 88.2%`):** Instead of running `OSNet` independently on 4–7 camera views of the same person, we cluster floor projections first and invoke `OSNet` **only on the single sharpest/largest crop per cluster** every `K=4` timesteps (`mark_cluster_extracted` shares recency across sibling views).
+2. **Scale-Aware Spatial Gate + Vectorized BLAS/Top-K Association (`assoc: 14.06 → 4.80 ms`, `IDSW: 225 → 162`):** Replaced the hardcoded EPFL cell-scale gate (`4.0–10.0`, which became a `5.5 m` plaza-wide gate on Wildtrack) with metric-aware `base_gate = 0.80 m / max_gate = 2.20 m`, single BLAS `cl_embs @ id_embs.T` matmuls, and exact multi-prototype `recent_embeddings` re-entry in Stage B (**zero regression on `EPFL 6p`**: exact `43.13% HOTA / 55.60% IDF1 / 78.78% MOTA / 41 IDSW`).
+3. **Strict Plaza ROI + Multi-View Consensus (`FP: 613 → 331`, `MOTA @1.0m: -3.10% → +19.09%`):** Tightening `margin_m = 0.0`, `det_conf = 0.45`, and requiring `min_confirm_views = 2` (`allow_single_view_spawn = False`) eliminated `46.0%` of false positives (`multiview_split_duplicate: 287 → 140`, `far_ghost: 326 → 191`).
 
 ### 6.2 Gallery Scalability Stress-Test on QCS8550 (`M = 20` active tracks, `512-d` L2-norm)
 
 | Gallery Size `G` | Embedding RAM | Naive Hungarian Mean (p95) | Top-K (`K=10`) + Cap (`60`) Mean (p95) | Speedup |
 | ---: | ---: | ---: | ---: | ---: |
-| 10 | 0.02 MB | 0.24 ms (`0.28`) | **0.23 ms** (`0.23`) | 1.05× |
-| 100 | 0.20 MB | 1.58 ms (`1.65`) | **1.03 ms** (`1.07`) | 1.53× |
-| 500 | 0.98 MB | 10.95 ms (`23.64`) | **2.92 ms** (`6.34`) | **3.75×** |
-| 1,000 | 1.95 MB | 29.93 ms (`36.31`) | **2.56 ms** (`7.04`) | **11.70×** |
-| **2,000** | **3.91 MB** | 63.05 ms (`72.98`) | **3.15 ms** (`7.47`) | **19.99×** |
+| 10 | 0.02 MB | 0.23 ms (`0.25`) | **0.23 ms** (`0.25`) | 0.98× |
+| 100 | 0.20 MB | 1.66 ms (`1.72`) | **1.07 ms** (`1.13`) | 1.54× |
+| 500 | 0.98 MB | 12.25 ms (`25.26`) | **1.97 ms** (`6.18`) | **6.24×** |
+| 1,000 | 1.95 MB | 26.34 ms (`35.46`) | **2.80 ms** (`6.94`) | **9.42×** |
+| **2,000** | **3.91 MB** | 56.10 ms (`68.53`) | **4.20 ms** (`7.50`) | **13.36×** |
 
 ### 6.3 Projected Multi-Camera Capacity (Single QCS8550, Measured Compute Budget)
 
-- **Indoor `360×288` (`1–6` people, `YOLO11n + OSNet-x1.0`):** `4` cams @ **`46.7 FPS`** | `7` cams @ **`26.7 FPS`** | `8` cams @ `23.4 FPS` | **`12` cams @ `15.6 FPS` (≥15 FPS CCTV)**.
-- **Dense HD `1080p` (`15–35` people, `YOLO11n + OSNet-x1.0`):** **`4` cams @ `19.0 FPS` (≥15 FPS CCTV)** | `7` cams @ `10.8 FPS` | `12` cams @ `6.3 FPS`.
+- **Indoor `360×288` (`1–6` people, `YOLO11n + OSNet-x1.0`):** `4` cams @ **`46.5 FPS`** | `7` cams @ **`26.6 FPS`** | `8` cams @ `23.3 FPS` | **`12` cams @ `15.5 FPS` (≥15 FPS CCTV)**.
+- **Dense HD `1080p` (`15–35` people, `YOLO11n + OSNet-x1.0`, Optimized):** **`4` cams @ `32.8 FPS` (≥25 FPS Live)** | **`7` cams @ `18.7 FPS` (≥15 FPS CCTV)** | **`8` cams @ `16.4 FPS` (≥15 FPS CCTV)**.
 
 ---
 
@@ -147,7 +148,7 @@ We streamed `50` synchronized timesteps (`2 FPS` cadence, `1920×1080` PNGs) acr
 | **EPFL `6p`** (`max_dist=6.0` cells) | `IDSW` | 41 | `other_drift=37`, `crowd_crossing=2`, `post_fn_reappear=2` | Higher-quality ReID gallery (multi-prototype bank instead of single EMA) + tighter velocity/appearance gating when `≥4` tracks overlap |
 | **EPFL `6p`** | `FN` | 6 | `isolated_miss=6`, `occluded_crowded=0` | `Recall=98.74%` — detector is already near ceiling |
 | **EPFL `6p`** | `FP` | 54 | `far_ghost=31`, `multiview_split_duplicate=23` | Require `≥2`-camera consensus before confirming new `global_id` inside overlapping ROI |
-| **Wildtrack `1080p`** (`max_dist=1.0 m`) | `IDSW` | 225 | **`crowd_crossing=131 (58.2%)`**, `other_drift=36`, `post_fn_reappear=33`, `boundary_reentry=25` | 2D→3D ground-plane joint assignment (appearance + motion) + multi-prototype ReID bank fine-tuned with Triplet/ArcFace loss |
-| **Wildtrack `1080p`** | `FN` | 361 | **`occluded_crowded=221 (61.2%)`**, `isolated_miss=140 (38.8%)` | Higher detector resolution / tiled `1080p` inference (since `640×640` letterbox shrinks `1080p` people `3×`) + lower `new_track_thresh` |
-| **Wildtrack `1080p`** | `FP` | 613 | `far_ghost=326 (53.2%)` (outside plaza ROI), **`multiview_split_duplicate=287 (46.8%)`** | Polygon ROI mask matching the annotated zone + adaptive cluster radius / multi-view NMS before spawning new IDs |
+| **Wildtrack `1080p` (After)** (`max_dist=1.0 m`) | `IDSW` | 162 | **`crowd_crossing=109 (67.3%)`**, `other_drift=22`, `post_fn_reappear=20`, `boundary_reentry=11` | 2D→3D ground-plane joint assignment (appearance + motion) + multi-prototype ReID bank fine-tuned with Triplet/ArcFace loss |
+| **Wildtrack `1080p` (After)** | `FN` | 448 | **`occluded_crowded=273 (60.9%)`**, `isolated_miss=175 (39.1%)` | Higher detector resolution / tiled `1080p` inference (since `640×640` letterbox shrinks `1080p` people `3×`) |
+| **Wildtrack `1080p` (After)** | `FP` | 331 | `far_ghost=191 (57.7%)` (down from `326`), **`multiview_split_duplicate=140 (42.3%)`** (down from `287`) | Learn automatic plaza polygon ROI mask + batched ReID fine-tuning to collapse remaining duplicates |
 
