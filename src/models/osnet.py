@@ -1,4 +1,4 @@
-"""Self-contained PyTorch implementation of OSNet (osnet_x0_25) matching deep-person-reid state dicts."""
+"""Self-contained PyTorch implementation of OSNet (x0_25, x1_0) matching deep-person-reid state dicts."""
 
 from __future__ import annotations
 
@@ -216,6 +216,17 @@ def osnet_x0_25(num_classes: int = 1041, l2_normalize_output: bool = True) -> OS
         blocks=[OSBlock, OSBlock, OSBlock],
         layers=[2, 2, 2],
         channels=[16, 64, 96, 128],
+        feature_dim=512,
+        l2_normalize_output=l2_normalize_output,
+    )
+
+
+def osnet_x1_0(num_classes: int = 751, l2_normalize_output: bool = True) -> OSNet:
+    return OSNet(
+        num_classes=num_classes,
+        blocks=[OSBlock, OSBlock, OSBlock],
+        layers=[2, 2, 2],
+        channels=[64, 256, 384, 512],
         feature_dim=512,
         l2_normalize_output=l2_normalize_output,
     )
