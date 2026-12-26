@@ -113,6 +113,18 @@ Empirically evaluated **3 Split-Head detectors** (`YOLOv8n`, `YOLO11n`, `YOLOv8s
 
 > ⭐ **Pareto-Optimal Discovery:** **`YOLO11n W8A8 + OSNet-x1.0 W8A8`** (`5.76 MB` total, `0.00 MB` spill, `210.6 MB` RSS) beats our `YOLOv8n + OSNet-x0.25` baseline by **`+11.60 pp HOTA` / `+19.94 pp IDF1`** and beats our earlier `FP16` flagship by **`+8.30 pp HOTA` / `+13.54 pp IDF1`** at **`1.98×` the FPS (`180.2` vs `90.8 agg FPS`)**. On isolated ReID pairs, domain-specific `OSNet-x1.0` achieves a **`+0.3322` cosine margin** (`AUC 0.9689`) vs `ResNet18`'s `+0.1052` (`AUC 0.8978`).
 
+### 4. Scalability, High-Density Wildtrack (`7-Cam 1080p`) & Failure Analysis
+
+Stress-tested on **Wildtrack (`50` timesteps × `7` HD `1080p` cameras = `350` frames, avg `23.3` / max `40` people, `70` unique GT IDs, calibration `mean_err = 0.109 m`)** and synthetic galleries up to **`G = 2,000` IDs** on QCS8550. Full report: [results/scale_and_failure_analysis.md](results/scale_and_failure_analysis.md) | [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md).
+
+| Test / Subset | Key Result on QCS8550 (`YOLO11n W8A8 + OSNet-x1.0 W8A8`) | Engineering Insight |
+| :--- | :--- | :--- |
+| **`EPFL 6p` Low Density (`1–3` people)** | **`HOTA 68.77%` / `IDF1 91.01%` / `MOTA 91.95%` / `IDSW 1`** | Near-production accuracy in sparse indoor scenes |
+| **`EPFL 6p` High Density (`4–6` people)** | `HOTA 39.94%` / `IDF1 49.64%` / `MOTA 75.84%` / `IDSW 40` | **97.6% of `IDSW`** happen when `≥4` people interact |
+| **`Wildtrack` 7-Cam `1080p` (`70` IDs)** | **`75.9 agg FPS`** (`det 32.1`, **`reid 33.9`**, `assoc 21.1 ms`); `HOTA 17.54%` / `IDF1 24.05%` (`@1.0m`) | **Bottleneck flips to ReID** (`skip: 92.5% → 57.0%`); `61.2%` of FN are occluded crowds, `58.2%` of IDSW are crowd crossings |
+| **Gallery Stress (`G = 2,000`, `3.91 MB`)** | Naive Hungarian **`63.05 ms` → Top-K (`K=10`) + Cap `3.15 ms`** | **`19.99×` speedup** keeping association real-time |
+| **Projected 1× QCS8550 Capacity** | **`12` cams @ `15.6 FPS`** (`360×288` indoor) / **`4` cams @ `19.0 FPS`** (`1080p` dense) | Real-time CCTV multi-stream headroom verified |
+
 ---
 
 ## Key Engineering Deep-Dives

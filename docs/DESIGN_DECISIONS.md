@@ -90,3 +90,64 @@ We quantized three `256×128 → 512-d` L2-normalized embedding backbones to `W8
 1. **Split-Head ONNX unlocks true `W8A8`:** Fused YOLO `output0 [1,84,8400]` puts `[0..640]` pixel boxes and `[0..1]` class probabilities on a single 8-bit scale (`~2.51`), rounding person confidence scores to `0`. Removing only the final `Concat` node (`/model.22/Concat_3`) creates two independent tensors — `boxes [1,4,8400]` (`scale ≈ 2.54`) and `scores [1,80,8400]` (`scale ≈ 0.00367`) — with **`0.00e+00` FP32 equivalence error**. Result on `YOLOv8n`: VTCM spill drops **`7.47 MB → 0.00 MB`**, binary shrinks **`7.71 MB → 3.59 MB`**, and raw latency drops **`10.46 ms → 7.29 ms`** (`3.92 ms` pinned `cpu5`).
 2. **Direct `uint8` C ABI Fast-Path (`qnn_runner_infer_u8`):** Profiling revealed `W8A8` graphs accept `UFIXED_POINT_8` with `scale = 1/255, offset = 0`. Passing raw `uint8` RGB frames directly into `libqnn_runner.so` eliminates a redundant `uint8 → float32/255 → ×255 → uint8` round-trip over `1.23M` elements per frame, doubling end-to-end 4-camera throughput (**`90.8 → 189.8 agg FPS`** vs `FP16`).
 3. **QCS8550 `walt` Scheduler Finding (Benchmark Integrity):** During initial unpinned single-model microbenchmarks, `YOLOv8n` intermittently measured `7.04 ms` E2E while `YOLO11n` measured `4.04 ms` — switching randomly on repeat runs (`4.05 ms` vs `7.25 ms`). Pinning single-threaded microbenchmarks to **`cpu5` (Prime 3.19 GHz)** exposed the root cause: the Linux `walt` governor migrated the Python host preprocessing thread onto **`cpu0-2` (LITTLE 557 MHz)**. Pinning **only** the single-model microbenchmark (never the multi-threaded GStreamer decoder pipeline) produced clean monotonic latencies (`std = 0.03–0.29 ms`) matching full 4-camera throughput order (`YOLOv8n 189.7 > YOLO11n 180.2 > YOLOv8s 165.0 agg FPS`).
+
+---
+
+## 6. Scalability & High-Density Stress-Test (`Wildtrack` 7-Cam `1080p` + `G = 2,000` IDs)
+
+Raw data: [results/scale_and_failure_analysis.md](../results/scale_and_failure_analysis.md) | [results/scale_and_failure_analysis.json](../results/scale_and_failure_analysis.json).
+
+### 6.1 Wildtrack 7-Camera `1920×1080` Unscripted Plaza (`50` timesteps = `350` HD frames)
+
+We streamed `50` synchronized timesteps (`2 FPS` cadence, `1920×1080` PNGs) across all **7 calibrated cameras (`C1..C7`)** from EPFL's official Wildtrack archive (`calibration sanity check: mean_err = 0.109 m / 10.9 cm` across `141` GT bounding boxes). Scene density averages **`23.26` people/frame** (peak **`40`**, **`70` unique GT IDs** — **`11.7×` more identities** than `EPFL 6p`).
+
+| Configuration (All `W8A8`, `0 MB` Spill) | HOTA @0.5m / @1.0m | IDF1 @0.5m / @1.0m | MOTA @0.5m / @1.0m | IDSW @1.0m | Det (`7×`) | ReID (`7×`) | Assoc | Total (excl. PNG) | Agg FPS |
+| :--- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`YOLO11n` + `OSNet-x1.0`** | 10.77% / **17.54%** | 19.47% / **24.05%** | -28.89% / **-3.10%** | **225** | 32.08 ms | **33.86 ms** | 21.14 ms | **92.24 ms** | **75.9 FPS** |
+| `YOLOv8n` + `OSNet-x0.25` | 10.34% / 17.07% | 20.59% / 24.07% | -31.38% / -5.50% | 247 | 28.90 ms | **32.74 ms** | 21.68 ms | 89.42 ms | 78.3 FPS |
+
+**Critical Bottleneck Inversion Discovery:**
+- On **sparse indoor `EPFL 6p`** (`1–6` people, `25 FPS`), **Detector** dominates (`76%` of step time) and **Adaptive ReID** is tiny (`1.33 ms`, `skip = 92.5%`).
+- On **dense outdoor `Wildtrack 1080p`** (`23–40` people, `2 FPS`), **Adaptive ReID flips into the #1 bottleneck** (`33.86 ms`, `36.7%` of compute, `skip` drops to `57.0%`) and **Association jumps `14×`** (`1.49 → 21.14 ms`).
+- **Takeaway for production:** Optimizing only the detector is insufficient for crowded scenes — scaling requires **batched NPU ReID (`batch=8/16`)**, **density-adaptive keyframe interval `K`**, and **Top-K candidate gating**.
+
+### 6.2 Gallery Scalability Stress-Test on QCS8550 (`M = 20` active tracks, `512-d` L2-norm)
+
+| Gallery Size `G` | Embedding RAM | Naive Hungarian Mean (p95) | Top-K (`K=10`) + Cap (`60`) Mean (p95) | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.02 MB | 0.24 ms (`0.28`) | **0.23 ms** (`0.23`) | 1.05× |
+| 100 | 0.20 MB | 1.58 ms (`1.65`) | **1.03 ms** (`1.07`) | 1.53× |
+| 500 | 0.98 MB | 10.95 ms (`23.64`) | **2.92 ms** (`6.34`) | **3.75×** |
+| 1,000 | 1.95 MB | 29.93 ms (`36.31`) | **2.56 ms** (`7.04`) | **11.70×** |
+| **2,000** | **3.91 MB** | 63.05 ms (`72.98`) | **3.15 ms** (`7.47`) | **19.99×** |
+
+### 6.3 Projected Multi-Camera Capacity (Single QCS8550, Measured Compute Budget)
+
+- **Indoor `360×288` (`1–6` people, `YOLO11n + OSNet-x1.0`):** `4` cams @ **`46.7 FPS`** | `7` cams @ **`26.7 FPS`** | `8` cams @ `23.4 FPS` | **`12` cams @ `15.6 FPS` (≥15 FPS CCTV)**.
+- **Dense HD `1080p` (`15–35` people, `YOLO11n + OSNet-x1.0`):** **`4` cams @ `19.0 FPS` (≥15 FPS CCTV)** | `7` cams @ `10.8 FPS` | `12` cams @ `6.3 FPS`.
+
+---
+
+## 7. Quantitative Failure Mode Analysis & Engineering Roadmap
+
+### 7.1 `EPFL 6p` Density Split (`YOLO11n W8A8 + OSNet-x1.0 W8A8`, `115` GT keyframes)
+
+| Density Subset | Keyframes | HOTA | IDF1 | MOTA | Precision | Recall | IDSW |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Low / Moderate (`1–3` people)** | 43 | **68.77%** | **91.01%** | **91.95%** | **94.51%** | **98.85%** | **1** |
+| High (`4–6` people) | 72 | 39.94% | 49.64% | 75.84% | 88.68% | 98.71% | 40 |
+| **Overall (`0..2954`)** | 115 | **43.13%** | **55.60%** | **78.78%** | 89.69% | 98.74% | 41 |
+
+> **97.6% of all `IDSW` (`40 / 41`) occur during high-density periods (`4–6` people).** In low-to-moderate scenes (`1–3` people), the exact same Full-INT8 pipeline achieves **`91.01% IDF1` / `91.95% MOTA` / `1 IDSW`**.
+
+### 7.2 Root-Cause Breakdown (`IDSW`, `FN`, `FP`)
+
+| Dataset | Error | Total | Root-Cause Breakdown | Primary Fix |
+| :--- | :--- | ---: | :--- | :--- |
+| **EPFL `6p`** (`max_dist=6.0` cells) | `IDSW` | 41 | `other_drift=37`, `crowd_crossing=2`, `post_fn_reappear=2` | Higher-quality ReID gallery (multi-prototype bank instead of single EMA) + tighter velocity/appearance gating when `≥4` tracks overlap |
+| **EPFL `6p`** | `FN` | 6 | `isolated_miss=6`, `occluded_crowded=0` | `Recall=98.74%` — detector is already near ceiling |
+| **EPFL `6p`** | `FP` | 54 | `far_ghost=31`, `multiview_split_duplicate=23` | Require `≥2`-camera consensus before confirming new `global_id` inside overlapping ROI |
+| **Wildtrack `1080p`** (`max_dist=1.0 m`) | `IDSW` | 225 | **`crowd_crossing=131 (58.2%)`**, `other_drift=36`, `post_fn_reappear=33`, `boundary_reentry=25` | 2D→3D ground-plane joint assignment (appearance + motion) + multi-prototype ReID bank fine-tuned with Triplet/ArcFace loss |
+| **Wildtrack `1080p`** | `FN` | 361 | **`occluded_crowded=221 (61.2%)`**, `isolated_miss=140 (38.8%)` | Higher detector resolution / tiled `1080p` inference (since `640×640` letterbox shrinks `1080p` people `3×`) + lower `new_track_thresh` |
+| **Wildtrack `1080p`** | `FP` | 613 | `far_ghost=326 (53.2%)` (outside plaza ROI), **`multiview_split_duplicate=287 (46.8%)`** | Polygon ROI mask matching the annotated zone + adaptive cluster radius / multi-view NMS before spawning new IDs |
+
