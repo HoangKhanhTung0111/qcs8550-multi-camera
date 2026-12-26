@@ -126,6 +126,14 @@ Stress-tested on **Wildtrack (`50` timesteps × `7` HD `1080p` cameras = `350` f
 | **Gallery Stress (`G = 2,000`, `3.91 MB`)** | Naive Hungarian **`56.10 ms` → Top-K (`K=10`) + Cap `4.20 ms`** | **`13.36×` speedup** keeping association real-time |
 | **Projected 1× QCS8550 Capacity** | **`12` cams @ `15.5 FPS`** (`360×288` indoor) / **`8` cams @ `16.4 FPS`** (`1080p` dense) | Full real-time CCTV headroom across **7–8 HD cameras** |
 
+### 5. Quantization Research Study (`QAIRT 2.48` / HTP `v73`)
+
+Deep-dive ablation across **17 compiled QNN binaries** covering PTQ calibration (`min-max`, `sqnr`, `mse`, `percentile`, `entropy`), **Selective Mixed-Precision (`W8A8 + 14× INT16 DFL`)**, extreme **`W4A8`**, 4-camera MTMCT error propagation, and **per-op HTP v73 cycle profiling**. Full study: [docs/QUANTIZATION_STUDY.md](docs/QUANTIZATION_STUDY.md) | [results/quantization_study.md](results/quantization_study.md).
+
+- **Selective `MPQ (W8A8 + A16 DFL)` (`3.13 MB`, `0.00 MB` spill):** Recovers **73.8% of the `FP16 → W8A8` Box IoU gap** (`0.8868 → 0.9659`, MAE `2.44 → 0.68 px`, **`3.59×` tighter**) at **`4.02 ms` E2E (`2.28×` faster than `FP16`, `170.9 agg FPS`)**.
+- **Per-Op HTP v73 Cycle Profiling:** Explains why `YOLO11n` (`3.29G MACs`) runs `21.8%` slower than `YOLOv8n` (`4.3G MACs`): unfused **`SiLU` activations take `37.5–38.3%`** on HVX, **`C2PSA` attention adds `9.3%`**, and **`NCHW→NHWC` input transpose burns `9.8–11.2%`** — while `OSNet-x1.0`'s fused `ReLU` runs **`88.3%` Conv on HMX (`719 µs`, `0.3%` activations)**.
+- **Task-Specific Calibration Failure Modes:** `YOLO11n` `Percentile 99.9%` collapses (`Score SQNR 0.1 dB`, `P/R=0.00`); `OSNet-x1.0` `MSE` collapses (`cos=0.6510`), whereas `Per-Channel Min-Max` achieves `cos=0.9850 / SQNR=15.2 dB / AUC=0.9800`.
+
 ---
 
 ## Key Engineering Deep-Dives
@@ -145,7 +153,8 @@ qcs8550-multi-camera/
 ├── AGENTS.md                   # Engineering & hardware-in-the-loop conventions
 ├── docs/
 │   ├── ARCHITECTURE.md         # System design & Track-2 timeline schema
-│   ├── DESIGN_DECISIONS.md     # Model selection ablations & interview trade-offs guide
+│   ├── DESIGN_DECISIONS.md     # Model ablations, scale stress-test & failure modes
+│   ├── QUANTIZATION_STUDY.md   # QAIRT 2.48 PTQ, MPQ, W4A8 & HTP v73 op-profiling study
 │   └── assets/demo_2x2.gif     # 4-camera QCS8550 demo with live floor-plan mini-map
 ├── configs/pipeline.yaml       # Unified camera, model, runtime, tracker & ReID config
 ├── cpp/qnn_engine/             # Native C++17 QNN HTP v73 runner (NEON + u8 fast-path)

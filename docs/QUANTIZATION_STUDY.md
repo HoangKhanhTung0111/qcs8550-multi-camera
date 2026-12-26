@@ -1,0 +1,99 @@
+# Quantization Research Study — Qualcomm QCS8550 Hexagon HTP v73 (`QAIRT 2.48`)
+
+A hardware-in-the-loop quantization study on the **Qualcomm QCS8550 (`HTP v73`, `QAIRT 2.48.0.260626`)** investigating **Split-Head dual-scale `W8A8`**, **PTQ calibration & granularity**, **selective mixed-precision (`W8A8 + A16 DFL`)**, **extreme `W4A8` failure modes**, **downstream MTMCT error propagation**, and **silicon-level per-op HTP cycle profiling**.
+
+Raw data & reproducible runner: [results/quantization_study.md](../results/quantization_study.md) | [results/quantization_study.json](../results/quantization_study.json) | [scripts/run_quantization_study.py](../scripts/run_quantization_study.py).
+
+---
+
+## Executive Findings (Headline Numbers on QCS8550)
+
+1. **Selective Mixed-Precision (`YOLO11n W8A8 + 14× INT16 DFL overrides`) recovers 73.8% of the `FP16 → W8A8` Box IoU gap for `+0.04 MB` and `+0.30 ms`:**
+   - Box IoU vs FP32 jumps **`0.8868 → 0.9659` (`+0.0791`)**, Box MAE drops **`2.44 px → 0.68 px` (`3.59×` tighter)**, **`0.00 MB` VTCM spill** (vs `19.49 MB` `FP16`, `2.73 MB` `W8A16`), running **`2.28×` faster than `FP16`** (`4.02 ms` vs `9.18 ms` E2E; **`170.9 agg FPS`** end-to-end across 4 GStreamer cameras).
+2. **Calibration Failure Modes Are Task-Specific (Not One-Size-Fits-All):**
+   - `YOLO11n` **`Percentile 99.9%` collapses completely (`P=0.00 / R=0.00`, `Score SQNR = 0.1 dB`)** because rare high-confidence person cells occupy `< 0.1%` of the `80 × 8,400 = 672,000`-element score tensor — clipping real detections to `0`.
+   - `OSNet-x1.0` **`MSE` calibration collapses (`cos = 0.6510`, `SQNR = 1.6 dB`)**, while **`Per-Channel Min-Max`** preserves **`cos = 0.9850` / `SQNR = 15.2 dB` / `AUC = 0.9800`** (`+3.4 dB` SQNR over Per-Tensor).
+3. **Why `YOLO11n` (`3.29G MACs`) Is `21.8%` Slower Than `YOLOv8n` (`4.3G MACs`) on HTP v73 (Exact Cycle Counters):**
+   - `Conv/DWConv` takes only **`19.4–21.6%`** of HTP cycles (`HMX` saturates convolutions efficiently).
+   - **`SiLU` activations (`Sigmoid + Mul`)** consume **`37.5–38.3%`** on `HVX` (`155` ops in `YOLO11n` vs `115` in `YOLOv8n`).
+   - **`C2PSA` (`model.10`) Attention/Softmax/MatMul** rises from **`0.5%` → `9.33%`**, and **`images_0231` (`NCHW → NHWC` input transpose)** alone burns **`9.8–11.2%` of the entire graph**.
+   - By contrast, **`OSNet-x1.0`** uses pure `ReLU` fused into `Conv/DWConv` (**`88.3%` HMX Conv**, **`0.3%` activation cycles**), executing in just **`719 µs`** (`1,391 NPU FPS`).
+
+---
+
+## 1. PTQ Calibration & Granularity Ablation (`W8A8`, Pinned `cpu5` Prime `3.19 GHz`)
+
+### 1.1 `YOLO11n` Split-Head (`640×640`, `48` indoor EPFL frames vs FP32)
+
+| Variant | Size | Spill | E2E (ms) | P / R / Mean IoU | Box MAE | Box SQNR | Score SQNR |
+| :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: |
+| `W8A8` Per-Tensor (`min-max`) | 3.08 MB | 0.00 MB | 3.73 | 0.9940 / 0.9880 / 0.8736 | 2.68 px | 23.7 dB | 12.5 dB |
+| **`W8A8` Per-Channel (`min-max`)** | **3.09 MB** | **0.00 MB** | **3.72** | **1.0000 / 1.0000 / 0.8868** | **2.44 px** | 30.7 dB | **18.8 dB** |
+| `W8A8` Per-Channel (`sqnr`) | 3.08 MB | 0.00 MB | 3.76 | 1.0000 / 0.9880 / 0.8855 | 2.56 px | 30.4 dB | 17.5 dB |
+| `W8A8` Per-Channel (`mse`) | 3.09 MB | 0.00 MB | 3.74 | 1.0000 / 0.9880 / 0.8772 | 2.66 px | **31.7 dB** | 12.4 dB |
+| `W8A8` Per-Channel (`pct 99.9%`) | 3.09 MB | 0.00 MB | 3.68 | **0.0000 / 0.0000 / 0.0000** | — | 29.7 dB | **0.1 dB** |
+| **`W8A8` Per-Channel (`entropy`)** | **3.09 MB** | **0.00 MB** | **3.74** | **1.0000 / 0.9880 / 0.8878** | **2.40 px** | 31.4 dB | 15.5 dB |
+
+### 1.2 `OSNet-x1.0` (`256×128`, `90` crops + `15/30` isolated ByteTrack pairs vs FP32)
+
+| Variant | Size | Spill | Raw (ms) | Mean Cos | Min Cos | Emb SQNR | Margin | ROC-AUC |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `W8A8` Per-Tensor (`min-max`) | 2.67 MB | 0.00 MB | 0.91 | 0.9666 | 0.8599 | 11.8 dB | +0.3427 | 0.9644 |
+| **`W8A8` Per-Channel (`min-max`)** | **2.67 MB** | **0.00 MB** | **0.92** | **0.9850** | 0.9045 | **15.2 dB** | **+0.3368** | **0.9800** |
+| `W8A8` Per-Channel (`sqnr`) | 2.67 MB | 0.00 MB | 0.91 | 0.9844 | **0.9091** | 15.1 dB | +0.3356 | 0.9667 |
+| `W8A8` Per-Channel (`mse`) | 2.67 MB | 0.00 MB | 0.86 | **0.6510** | 0.5512 | **1.6 dB** | +0.1684 | 0.9511 |
+| `W8A8` Per-Channel (`pct 99.9%`) | 2.66 MB | 0.00 MB | 0.90 | 0.9371 | 0.8897 | 9.0 dB | +0.2881 | 0.9333 |
+
+---
+
+## 2. Precision Pareto Frontier (`FP16` → `W8A16` → `MPQ` → `W8A8` → `W4A8`)
+
+| Model & Precision | Size | VTCM Spill | Raw (ms) | E2E (ms) | Fidelity vs FP32 |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `YOLO11n FP16` | 6.60 MB | 19.49 MB | 7.94 | 9.18 | IoU `0.9938`, MAE `0.15 px`, SQNR `45.3 dB` |
+| `YOLO11n W8A16` (per-ch) | 3.28 MB | 2.73 MB | 8.53 | 8.73 | IoU `0.9701`, MAE `0.54 px`, SQNR `35.0 dB` |
+| **`YOLO11n MPQ (W8A8 + 14× A16 DFL)`** | **3.13 MB** | **0.00 MB** | **4.82** | **4.02** | **IoU `0.9659`, MAE `0.68 px`, SQNR `30.1 dB`** |
+| `YOLO11n W8A8` (per-ch `min-max`) | 3.09 MB | 0.00 MB | 4.50 | 3.72 | IoU `0.8868`, MAE `2.44 px`, SQNR `30.7 dB` |
+| `YOLO11n W4A8` (per-ch, naive PTQ) | 1.90 MB | 0.00 MB | 4.49 | 3.65 | **Collapsed (`P=0.00 / R=0.00`)** — needs AIMET AdaRound/QAT |
+| `OSNet-x1.0 FP16` | 4.77 MB | 0.00 MB | 1.89 | — | Cos `0.9980`, SQNR `24.1 dB`, AUC `0.9689` |
+| **`OSNet-x1.0 W8A8`** (per-ch `min-max`) | **2.67 MB** | **0.00 MB** | **0.92** | — | **Cos `0.9850`, SQNR `15.2 dB`, AUC `0.9800`** |
+| `OSNet-x1.0 W4A8` (per-ch, naive PTQ) | 1.85 MB | 0.00 MB | 0.85 | — | Cos `0.5650`, SQNR `0.6 dB`, Margin `+0.1853`, AUC `0.9911` |
+
+> **Key `W4A8` Insight:** Weight-only 4-bit naive PTQ destroys dense detection thresholds (`YOLO11n W4A8`: `0.00` P/R), whereas the metric-learning backbone (`OSNet-x1.0 W4A8`) rotates heavily in absolute vector space (`cos = 0.5650`, `SQNR = 0.6 dB`) yet preserves **pairwise ranking (`AUC = 0.9911`, `margin = +0.1853`)**. This motivates **AIMET `AdaRound` / `QAT`** specifically for the detector and **cosine-distillation QAT** for `W4` ReID.
+
+---
+
+## 3. End-to-End 4-Cam MTMCT Error Propagation (`EPFL 6p`, `2,955` sync frames, GStreamer)
+
+| Configuration | HOTA (%) | DetA (%) | AssA (%) | IDF1 (%) | MOTA (%) | IDSW | Agg FPS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `YOLO11n FP16` + `OSNet-x1.0 W8A8` | **44.74** | 62.82 | 31.87 | **58.58** | 80.67 | 35 | 86.1 |
+| `YOLO11n MPQ (W8A8+A16 DFL)` + `OSNet-x1.0 W8A8` | 40.74 | 63.12 | 26.32 | 46.08 | 80.25 | 40 | **170.9** |
+| **`YOLO11n W8A8 (per-ch min-max)` + `OSNet-x1.0 W8A8`** | **43.13** | **63.55** | **29.28** | **55.60** | 78.78 | 41 | **175.6** |
+| `YOLO11n W8A8 (per-ch sqnr)` + `OSNet-x1.0 W8A8` | 37.78 | **63.80** | 22.43 | 43.11 | **81.09** | **28** | 173.8 |
+
+> **Subtle System-Level Finding:** Higher **local detection precision** (`MPQ`: `MOTA 80.25%` vs `78.78%`, `SQNR`: `MOTA 81.09%`, `IDSW 28`!) does **not** automatically maximize global `IDF1`/`HOTA` — small box jitter shifts which frame triggers adaptive ReID keyframes, causing cascade sensitivity in downstream long-horizon tracking. Evaluating quantization solely by single-frame `IoU`/`SQNR` hides this system-level coupling.
+
+---
+
+## 4. Per-Op Hexagon HTP v73 Hardware Profiling (`qnn-net-run --profiling_level detailed`)
+
+| Model | Accel Time (`µs`) | No-Wait (`µs`) | Sub-Event Cycles | `NCHW→NHWC` Input | `C2PSA` (`model.10`) | `DFL` Box Decode | Conv/DWConv | Activations |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`yolov8n_int8_w8a8`** | **2,794** | 2,728 | 7,773,888 | **11.2%** | 0.5% | 8.3% | 21.6% | **38.3%** (`SiLU`) |
+| **`yolo11n_int8_w8a8`** | **3,403** | 3,325 | 8,937,542 | **9.8%** | **9.3%** | 8.6% | 19.4% | **37.5%** (`SiLU`) |
+| **`y11_mpq_dfl16`** | **3,885** | 3,805 | 10,429,746 | 8.5% | 7.7% | **22.1%** | 18.8% | 31.9% (`SiLU`) |
+| **`osnet_x1_0_int8`** | **719** | 668 | 1,077,525 | 5.2% | 0.0% | 0.0% | **88.3%** | **0.3%** (`ReLU` fused) |
+
+**Three Actionable Hardware Optimizations Discovered Directly From Cycle Counters:**
+1. **Export native `NHWC` input** (`--input_layout NHWC` / move RGB transpose to host NEON): eliminates `images_0231` (**`9.8–11.2%` of total NPU cycles**).
+2. **Replace `SiLU` with `ReLU6` / `HardSwish` during fine-tuning**: unfused `SiLU` (`Sigmoid + Mul`) is nearly **2× more expensive than all Conv/DWConv layers combined** on HTP v73 (`38%` vs `20%`), whereas `OSNet`'s fused `ReLU` costs **`0.3%`**.
+3. **Note on `MPQ DFL16` overhead (`+482 µs`):** `/model.23/dfl/Softmax` alone becomes the **#1 slowest op (`12.68%`)** when promoted to `INT16`. Keeping `dfl/Softmax` in `INT8` while promoting only `dfl/conv` + post-slice decode to `INT16` is the next surgical refinement.
+
+---
+
+## 5. Next-Step Research Roadmap (AIMET + QAT)
+
+- **AIMET `CLE` + Bias Correction:** Apply Qualcomm's *Data-Free Quantization* (`CLE`) to `OSNet-x1.0` depthwise-separable layers before `W8A8` / `W4A8` calibration.
+- **AIMET `AdaRound` + Light `QAT`:** Recover `YOLO11n W4A8` (`1.90 MB`) from PTQ collapse (`0.00` P/R) and distill `OSNet-x1.0 W4A8` (`1.85 MB`) embeddings using cosine-loss QAT so `SQNR` rises from `0.6 dB → 12+ dB`.
+- **Hardware-Aware Architecture Search (`SiLU → ReLU`, native `NHWC`):** Target **`< 2.0 ms` E2E (`500 FPS/cam`)** per `640×640` detector on QCS8550 HTP v73.
