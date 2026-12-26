@@ -99,6 +99,20 @@ Evaluated across **all `2,955` synchronized frames (`11,820` camera frames)**, `
 
 *(Note: FP16 Det + W8A8 ReID diagnostic breakdown: on moderate density frames `100..1500` with 1–4 people, achieves **`82.52%` MOTA / `63.79%` IDF1 / `48.19%` HOTA / `8` IDSW**; Oracle-ID upper bound on `0..2954` is `93.06%` IDF1 / `64.66%` HOTA / `85.29%` MOTA with `98.53%` Recall.)*
 
+### 3. Model Selection Ablation (All `W8A8`, `0.00 MB` VTCM Spill)
+
+Empirically evaluated **3 Split-Head detectors** (`YOLOv8n`, `YOLO11n`, `YOLOv8s`) and **3 ReID backbones** (`OSNet-x0.25`, `OSNet-x1.0`, `ResNet18`) directly on QCS8550 (`EPFL 6p`, `2,955` sync frames, GStreamer + Homography). Full analysis & interview guide: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | [results/model_ablation.md](results/model_ablation.md).
+
+| Configuration (All `W8A8`, `0 MB` Spill) | Total Size | HOTA (%) | DetA (%) | AssA (%) | IDF1 (%) | MOTA (%) | IDSW | Sync FPS | Agg FPS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `YOLOv8n` + `OSNet-x0.25` (`MSMT17`, default) | **4.18 MB** | 31.53 | 60.24 | 16.58 | 35.66 | 75.42 | 49 | **48.7** | **194.9** |
+| `YOLOv8n` + `ResNet18` (`ImageNet-1K`) | 14.36 MB | 33.08 | 60.24 | 18.25 | 39.44 | 74.37 | 54 | 47.8 | 191.4 |
+| `YOLOv8n` + `OSNet-x1.0` (`Market-1501`) | 6.26 MB | 35.42 | 60.24 | 20.92 | 44.82 | 75.42 | 49 | 47.4 | 189.7 |
+| **`YOLO11n` + `OSNet-x1.0` (`Market-1501`)** ⭐ | **5.76 MB** | **43.13** | **63.55** | **29.28** | **55.60** | **78.78** | **41** | **45.0** | **180.2** |
+| `YOLOv8s` + `OSNet-x1.0` (`Market-1501`) | 13.82 MB | 33.20 | 60.62 | 18.24 | 40.28 | 77.52 | 42 | 41.2 | 165.0 |
+
+> ⭐ **Pareto-Optimal Discovery:** **`YOLO11n W8A8 + OSNet-x1.0 W8A8`** (`5.76 MB` total, `0.00 MB` spill, `210.6 MB` RSS) beats our `YOLOv8n + OSNet-x0.25` baseline by **`+11.60 pp HOTA` / `+19.94 pp IDF1`** and beats our earlier `FP16` flagship by **`+8.30 pp HOTA` / `+13.54 pp IDF1`** at **`1.98×` the FPS (`180.2` vs `90.8 agg FPS`)**. On isolated ReID pairs, domain-specific `OSNet-x1.0` achieves a **`+0.3322` cosine margin** (`AUC 0.9689`) vs `ResNet18`'s `+0.1052` (`AUC 0.8978`).
+
 ---
 
 ## Key Engineering Deep-Dives
@@ -118,6 +132,7 @@ qcs8550-multi-camera/
 ├── AGENTS.md                   # Engineering & hardware-in-the-loop conventions
 ├── docs/
 │   ├── ARCHITECTURE.md         # System design & Track-2 timeline schema
+│   ├── DESIGN_DECISIONS.md     # Model selection ablations & interview trade-offs guide
 │   └── assets/demo_2x2.gif     # 4-camera QCS8550 demo with live floor-plan mini-map
 ├── configs/pipeline.yaml       # Unified camera, model, runtime, tracker & ReID config
 ├── cpp/qnn_engine/             # Native C++17 QNN HTP v73 runner (NEON + u8 fast-path)
