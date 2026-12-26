@@ -1,13 +1,24 @@
-"""Camera ground/head-plane homography parser and footpoint projection for EPFL multi-camera calibration."""
+"""Camera ground/head-plane homography parsers and footpoint projection for EPFL & Wildtrack calibrations."""
 
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 import numpy as np
+
+WILDTRACK_CAMERAS: Tuple[Tuple[str, str], ...] = (
+    ("c0", "CVLab1"),
+    ("c1", "CVLab2"),
+    ("c2", "CVLab3"),
+    ("c3", "CVLab4"),
+    ("c4", "IDIAP1"),
+    ("c5", "IDIAP2"),
+    ("c6", "IDIAP3"),
+)
 
 
 @dataclass
@@ -79,12 +90,49 @@ def parse_epfl_calibration(calib_path: str | Path) -> Dict[str, CameraCalibratio
     return calibs
 
 
+def _parse_opencv_xml_floats(xml_path: Path, tag: str) -> np.ndarray:
+    root = ET.parse(str(xml_path)).getroot()
+    elem = root.find(tag)
+    if elem is None:
+        raise ValueError(f"Missing <{tag}> in {xml_path}")
+    data_elem = elem.find("data")
+    text = data_elem.text if data_elem is not None else elem.text
+    if not text:
+        raise ValueError(f"Empty <{tag}> values in {xml_path}")
+    return np.array([float(x) for x in text.split()], dtype=np.float64)
+
+
+def parse_wildtrack_calibration(calib_dir: str | Path) -> Dict[str, CameraCalibration]:
+    """Parse Wildtrack OpenCV XML extrinsic/intrinsic_zero calibrations into ground homographies (cm)."""
+    import cv2
+
+    base = Path(calib_dir)
+    calibs: Dict[str, CameraCalibration] = {}
+    for cam_id, name in WILDTRACK_CAMERAS:
+        extr_path = base / "extrinsic" / f"extr_{name}.xml"
+        intr_path = base / "intrinsic_zero" / f"intr_{name}.xml"
+        rvec = _parse_opencv_xml_floats(extr_path, "rvec").reshape(3, 1)
+        tvec = _parse_opencv_xml_floats(extr_path, "tvec").reshape(3, 1)
+        k_mat = _parse_opencv_xml_floats(intr_path, "camera_matrix").reshape(3, 3)
+        rot_mat, _ = cv2.Rodrigues(rvec)
+        # World ground plane Z=0 (in cm) -> undistorted image pixels
+        h_world_to_img = k_mat @ np.column_stack([rot_mat[:, 0], rot_mat[:, 1], tvec.reshape(3)])
+        h_img_to_world = np.linalg.inv(h_world_to_img)
+        calibs[cam_id] = CameraCalibration(
+            cam_id=cam_id,
+            h_ground=h_img_to_world,
+            h_ground_inv=h_world_to_img,
+        )
+    return calibs
+
+
 class HomographyProjector:
-    """Projects 2D bounding-box footpoints onto the calibrated indoor floor grid.
+    """Projects 2D bounding-box footpoints onto a calibrated ground plane.
 
     EPFL calibration-6p.txt homographies map image pixels onto a 360x360 ground canvas;
     gt_lab_6p.txt discretizes that canvas into a 56x56 grid, so outputs are scaled by
-    (grid_w / plane_w, grid_h / plane_h).
+    (grid_w / plane_w, grid_h / plane_h). Wildtrack calibrations map pixels to world cm,
+    scaled by 0.01 to meters with explicit metric bounds.
     """
 
     def __init__(
@@ -93,6 +141,7 @@ class HomographyProjector:
         grid_size: Tuple[int, int] = (56, 56),
         plane_size: Tuple[float, float] = (360.0, 360.0),
         margin: float = 2.5,
+        bounds: Optional[Tuple[float, float, float, float]] = None,
     ):
         self.calibrations = calibrations
         self.grid_w, self.grid_h = float(grid_size[0]), float(grid_size[1])
@@ -100,6 +149,7 @@ class HomographyProjector:
         self.scale_x = self.grid_w / self.plane_w
         self.scale_y = self.grid_h / self.plane_h
         self.margin = float(margin)
+        self.bounds = bounds
 
     @classmethod
     def from_file(
@@ -109,6 +159,21 @@ class HomographyProjector:
         plane_size: Tuple[float, float] = (360.0, 360.0),
     ) -> "HomographyProjector":
         return cls(parse_epfl_calibration(calib_path), grid_size=grid_size, plane_size=plane_size)
+
+    @classmethod
+    def from_wildtrack(
+        cls,
+        calib_dir: str | Path,
+        margin_m: float = 1.0,
+    ) -> "HomographyProjector":
+        bounds = (-3.0 - margin_m, 9.0 + margin_m, -9.0 - margin_m, 27.0 + margin_m)
+        return cls(
+            parse_wildtrack_calibration(calib_dir),
+            grid_size=(1, 1),
+            plane_size=(100.0, 100.0),  # cm -> meters
+            margin=margin_m,
+            bounds=bounds,
+        )
 
     def project_footpoint(self, cam_id: str, xyxy: np.ndarray) -> Optional[np.ndarray]:
         calib = self.calibrations.get(cam_id)
@@ -121,10 +186,14 @@ class HomographyProjector:
             return None
         gx = (vec[0] / vec[2]) * self.scale_x
         gy = (vec[1] / vec[2]) * self.scale_y
-        if (
-            not np.isfinite(gx)
-            or not np.isfinite(gy)
-            or gx < -self.margin
+        if not np.isfinite(gx) or not np.isfinite(gy):
+            return None
+        if self.bounds is not None:
+            x_min, x_max, y_min, y_max = self.bounds
+            if gx < x_min or gx > x_max or gy < y_min or gy > y_max:
+                return None
+        elif (
+            gx < -self.margin
             or gx > self.grid_w + self.margin
             or gy < -self.margin
             or gy > self.grid_h + self.margin
