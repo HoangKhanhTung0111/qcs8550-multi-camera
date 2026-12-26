@@ -1,0 +1,980 @@
+{
+  "generated_at": "2026-12-26T23:59:02.041203+00:00",
+  "device": {
+    "machine": "aarch64",
+    "platform": "Linux-5.15.170-qki-consolidate-android13-8-gc89036d1e64a-dirty-aarch64-with-glibc2.35"
+  },
+  "sdk": {
+    "qairt_version": "2.48.0.260626",
+    "dsp_arch": "v73"
+  },
+  "epfl_heldout_crops": 90,
+  "wildtrack_ood_crops": 90,
+  "models": [
+    {
+      "label": "OSNet-x1.0 W8A8 (per-ch ref)",
+      "status": "ok",
+      "size_mb": 2.67,
+      "vtcm_spill_mb": 0.0,
+      "raw_mean_ms": 0.823,
+      "epfl_heldout": {
+        "mean_cos_vs_fp32": 0.985,
+        "min_cos_vs_fp32": 0.9045,
+        "sqnr_db": 15.24,
+        "margin": 0.3368,
+        "roc_auc": 0.98
+      },
+      "wildtrack_ood": {
+        "mean_cos_vs_fp32": 0.9854,
+        "min_cos_vs_fp32": 0.9009,
+        "sqnr_db": 15.35
+      }
+    },
+    {
+      "label": "OSNet-x1.0 W4A8 (Naive PTQ)",
+      "status": "ok",
+      "size_mb": 1.85,
+      "vtcm_spill_mb": 0.0,
+      "raw_mean_ms": 0.815,
+      "epfl_heldout": {
+        "mean_cos_vs_fp32": 0.565,
+        "min_cos_vs_fp32": 0.3943,
+        "sqnr_db": 0.6,
+        "margin": 0.1853,
+        "roc_auc": 0.9911
+      },
+      "wildtrack_ood": {
+        "mean_cos_vs_fp32": 0.6216,
+        "min_cos_vs_fp32": 0.4589,
+        "sqnr_db": 1.21
+      }
+    },
+    {
+      "label": "OSNet-x1.0 W4A8 (Data-Free CLE)",
+      "status": "ok",
+      "size_mb": 1.84,
+      "vtcm_spill_mb": 0.0,
+      "raw_mean_ms": 0.82,
+      "epfl_heldout": {
+        "mean_cos_vs_fp32": 0.5725,
+        "min_cos_vs_fp32": 0.4043,
+        "sqnr_db": 0.68,
+        "margin": 0.1813,
+        "roc_auc": 0.9933
+      },
+      "wildtrack_ood": {
+        "mean_cos_vs_fp32": 0.6245,
+        "min_cos_vs_fp32": 0.4689,
+        "sqnr_db": 1.24
+      }
+    },
+    {
+      "label": "OSNet-x1.0 W4A8 (CLE + Cosine-QAT)",
+      "status": "ok",
+      "size_mb": 1.85,
+      "vtcm_spill_mb": 0.0,
+      "raw_mean_ms": 0.82,
+      "epfl_heldout": {
+        "mean_cos_vs_fp32": 0.9016,
+        "min_cos_vs_fp32": 0.8618,
+        "sqnr_db": 7.06,
+        "margin": 0.2881,
+        "roc_auc": 0.9578
+      },
+      "wildtrack_ood": {
+        "mean_cos_vs_fp32": 0.8752,
+        "min_cos_vs_fp32": 0.8068,
+        "sqnr_db": 6.03
+      }
+    }
+  ],
+  "mtmct_e2e": [
+    {
+      "label": "OSNet-x1.0 W8A8 (per-ch ref)",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 43.13,
+        "DetA": 63.55,
+        "AssA": 29.28,
+        "LocA": 81.66,
+        "IDF1": 55.6,
+        "IDP": 53.05,
+        "IDR": 58.4,
+        "MOTA": 78.78,
+        "Precision": 89.69,
+        "Recall": 98.74,
+        "TP": 470,
+        "FP": 54,
+        "FN": 6,
+        "IDSW": 41,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.43,
+        "num_gt_ids": 6,
+        "num_pred_ids": 29,
+        "cross_cam_ids": 33
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 63.326,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.469,
+          "detect_4cam_ms": 16.799,
+          "track_4cam_ms": 1.446,
+          "reid_adaptive_ms": 1.286,
+          "assoc_ms": 1.293,
+          "total_ms": 21.412
+        },
+        "throughput": {
+          "sync_fps": 46.7,
+          "aggregate_stream_fps": 186.81
+        },
+        "peak_rss_mb": 328.77,
+        "reid_stats": {
+          "num_global_ids": 37,
+          "cross_cam_ids": 33,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c1"
+            ],
+            "11": [
+              "c1"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c1",
+              "c3"
+            ],
+            "25": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "26": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "30": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "31": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "32": [
+              "c0"
+            ],
+            "33": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "34": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "35": [
+              "c0",
+              "c1"
+            ],
+            "36": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "37": [
+              "c1",
+              "c2"
+            ]
+          },
+          "reid_extractions": 2858,
+          "total_observations": 38217,
+          "reid_skip_ratio": 0.9252
+        }
+      }
+    },
+    {
+      "label": "OSNet-x1.0 W4A8 (Naive PTQ)",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 41.48,
+        "DetA": 63.74,
+        "AssA": 27.02,
+        "LocA": 81.63,
+        "IDF1": 49.6,
+        "IDP": 47.33,
+        "IDR": 52.1,
+        "MOTA": 79.2,
+        "Precision": 89.89,
+        "Recall": 98.95,
+        "TP": 471,
+        "FP": 53,
+        "FN": 5,
+        "IDSW": 41,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.43,
+        "num_gt_ids": 6,
+        "num_pred_ids": 24,
+        "cross_cam_ids": 24
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 63.06,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.444,
+          "detect_4cam_ms": 16.756,
+          "track_4cam_ms": 1.445,
+          "reid_adaptive_ms": 1.29,
+          "assoc_ms": 1.267,
+          "total_ms": 21.322
+        },
+        "throughput": {
+          "sync_fps": 46.9,
+          "aggregate_stream_fps": 187.6
+        },
+        "peak_rss_mb": 384.96,
+        "reid_stats": {
+          "num_global_ids": 24,
+          "cross_cam_ids": 24,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ]
+          },
+          "reid_extractions": 2858,
+          "total_observations": 38217,
+          "reid_skip_ratio": 0.9252
+        }
+      }
+    },
+    {
+      "label": "OSNet-x1.0 W4A8 (Data-Free CLE)",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 40.75,
+        "DetA": 63.74,
+        "AssA": 26.09,
+        "LocA": 81.63,
+        "IDF1": 45.8,
+        "IDP": 43.7,
+        "IDR": 48.11,
+        "MOTA": 79.41,
+        "Precision": 89.89,
+        "Recall": 98.95,
+        "TP": 471,
+        "FP": 53,
+        "FN": 5,
+        "IDSW": 40,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.43,
+        "num_gt_ids": 6,
+        "num_pred_ids": 23,
+        "cross_cam_ids": 24
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 65.121,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.481,
+          "detect_4cam_ms": 17.347,
+          "track_4cam_ms": 1.494,
+          "reid_adaptive_ms": 1.301,
+          "assoc_ms": 1.276,
+          "total_ms": 22.021
+        },
+        "throughput": {
+          "sync_fps": 45.41,
+          "aggregate_stream_fps": 181.64
+        },
+        "peak_rss_mb": 403.44,
+        "reid_stats": {
+          "num_global_ids": 24,
+          "cross_cam_ids": 24,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c0",
+              "c1"
+            ]
+          },
+          "reid_extractions": 2858,
+          "total_observations": 38217,
+          "reid_skip_ratio": 0.9252
+        }
+      }
+    },
+    {
+      "label": "OSNet-x1.0 W4A8 (CLE + Cosine-QAT)",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 41.1,
+        "DetA": 63.63,
+        "AssA": 26.59,
+        "LocA": 81.63,
+        "IDF1": 49.75,
+        "IDP": 47.43,
+        "IDR": 52.31,
+        "MOTA": 79.62,
+        "Precision": 89.71,
+        "Recall": 98.95,
+        "TP": 471,
+        "FP": 54,
+        "FN": 5,
+        "IDSW": 38,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.43,
+        "num_gt_ids": 6,
+        "num_pred_ids": 22,
+        "cross_cam_ids": 28
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 65.013,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.453,
+          "detect_4cam_ms": 17.211,
+          "track_4cam_ms": 1.524,
+          "reid_adaptive_ms": 1.321,
+          "assoc_ms": 1.35,
+          "total_ms": 21.984
+        },
+        "throughput": {
+          "sync_fps": 45.49,
+          "aggregate_stream_fps": 181.95
+        },
+        "peak_rss_mb": 426.9,
+        "reid_stats": {
+          "num_global_ids": 28,
+          "cross_cam_ids": 28,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "25": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "26": [
+              "c0",
+              "c3"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c2"
+            ]
+          },
+          "reid_extractions": 2858,
+          "total_observations": 38217,
+          "reid_skip_ratio": 0.9252
+        }
+      }
+    }
+  ]
+}
