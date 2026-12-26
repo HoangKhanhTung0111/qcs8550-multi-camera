@@ -92,8 +92,35 @@ Raw data & reproducible runner: [results/quantization_study.md](../results/quant
 
 ---
 
-## 5. Next-Step Research Roadmap (AIMET + QAT)
+## 5. Silicon-Level Fixes Verified on QCS8550 (`NHWC` + Surgical `MPQ-Slim`)
 
-- **AIMET `CLE` + Bias Correction:** Apply Qualcomm's *Data-Free Quantization* (`CLE`) to `OSNet-x1.0` depthwise-separable layers before `W8A8` / `W4A8` calibration.
-- **AIMET `AdaRound` + Light `QAT`:** Recover `YOLO11n W4A8` (`1.90 MB`) from PTQ collapse (`0.00` P/R) and distill `OSNet-x1.0 W4A8` (`1.85 MB`) embeddings using cosine-loss QAT so `SQNR` rises from `0.6 dB → 12+ dB`.
-- **Hardware-Aware Architecture Search (`SiLU → ReLU`, native `NHWC`):** Target **`< 2.0 ms` E2E (`500 FPS/cam`)** per `640×640` detector on QCS8550 HTP v73.
+Following the Section 4 cycle breakdown, we implemented and profiled both graph-level fixes directly on QCS8550 (see Section 6 of [results/quantization_study.md](../results/quantization_study.md)):
+
+### 5.1 HTP v73 Silicon Execution Time (`qnn-net-run --profiling_level detailed`)
+
+| Model | Before (`NCHW` / `MPQ-Full`) | After (`NHWC` / `MPQ-Slim`) | `NCHW→NHWC` | `DFL` Share | NPU Speedup |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| **`yolov8n_w8a8`** | `2,794 µs` (`7.77M` cyc) | **`2,303 µs`** (`6.74M` cyc) | `11.2% →` **`0.0%`** | 9.6% | **`-17.6%` (`-491 µs`)** |
+| **`yolo11n_w8a8`** | `3,403 µs` (`8.94M` cyc) | **`2,898 µs`** (`7.79M` cyc) | `9.8% →` **`0.0%`** | 9.9% | **`-14.8%` (`-505 µs`)** |
+| **`yolo11n_mpq_slim` (`NCHW`)** | `3,885 µs` (`MPQ-Full`) | **`3,622 µs`** (`9.60M` cyc) | 9.1% | `22.1% →` **`14.9%`** | **`-6.8%` (`-263 µs`)** |
+| **`yolo11n_mpq_slim` (`NHWC`)** | `3,885 µs` (`MPQ-Full`) | **`3,091 µs`** (`8.42M` cyc) | `8.4% →` **`0.0%`** | **`16.6%`** | **`-20.4%` (`-794 µs`)** |
+| **`osnet_x1_0_w8a8`** | `719 µs` (`1.08M` cyc) | **`653 µs`** (`1.07M` cyc) | `5.2% →` **`0.0%`** | 0.0% | **`-9.2%` (`-66 µs`)** |
+
+### 5.2 Host-vs-NPU Amdahl's Law Discovery (Why `MPQ-Slim NCHW` Wins Python E2E)
+
+| Detector Variant | Size | Spill | E2E (ms, `cpu5`) | Box IoU vs FP32 | Box MAE | 4-Cam Agg FPS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `YOLO11n W8A8` (`NCHW`) | 3.09 MB | 0.00 MB | **3.73** | 0.8868 | 2.44 px | **175.6** |
+| **`YOLO11n MPQ-Slim` (`NCHW`)** ⭐ | **3.13 MB** | **0.00 MB** | **3.89** | **0.9632** | **0.76 px** | **~173** |
+| `YOLO11n MPQ-Full` (`NCHW`) | 3.13 MB | 0.00 MB | 4.00 | 0.9659 | 0.68 px | 170.9 |
+| `YOLO11n W8A8` (`NHWC`, Python) | 3.06 MB | 0.00 MB | 4.91 | 0.8868 | 2.44 px | 142.2 |
+
+> **Key Systems Insight:** Native `NHWC` **genuinely accelerated HTP v73 silicon by `14.8–17.6%`** (`images_0231 = 0.0%`, top-1 op became `/model.0/conv/Conv`), yet **Python E2E slowed down** (`3.73 → 4.91 ms`, `175.6 → 142.2 agg FPS`) because `rgb = lb[:, :, ::-1]` + `np.ascontiguousarray` triggers a scalar negative-stride copy on CPU, plus `NHWC` quantization/host buffer layout added overhead. **This is pure Amdahl's Law:** removing a `0.5 ms` NPU op while adding `>1.2 ms` of Python host copy hurts system throughput unless BGR→RGB runs inside C++/NEON or GStreamer `videoconvert` outputs RGB directly. Meanwhile **`YOLO11n MPQ-Slim (NCHW)`** is a **free end-to-end win**: keeping `/model.23/dfl/Softmax` in `INT8` cuts `DFL` share **`22.1% → 14.9%`**, reduces E2E to **`3.89 ms` (`+0.16 ms` vs `W8A8`)**, and preserves **`Box IoU = 0.9632` (`MAE = 0.76 px`, `3.2×` tighter than `W8A8`)** with **`0.00 MB` VTCM spill**.
+
+---
+
+## 6. Next-Step Research Roadmap (GPU: Local RTX 4050 & Kaggle)
+
+- **Fast local win (`NVIDIA RTX 4050 Laptop GPU`, ~5–15 min):** `AIMET CLE + AdaRound / Cosine-Loss QAT` for **`OSNet-x1.0 W4A8`** (`1.85 MB`, lifting `SQNR` from `0.6 dB → 12+ dB`).
+- **Cloud GPU win (Kaggle T4/P100 API):** `YOLO11n` **`SiLU → ReLU6`** fine-tuning + `W4A8` QAT on COCO (targets replacing `37.5%` HVX `SiLU` cycles with fused `0.3%` `ReLU` cycles).
+- **C++ / GStreamer zero-copy BGR→RGB:** Eliminate Python `lb[:, :, ::-1]` so native `NHWC`'s **`-14.8% to -17.6%` NPU speedup** translates directly into **`~200+ agg FPS`**.
