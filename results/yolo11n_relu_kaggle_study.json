@@ -1,0 +1,2468 @@
+{
+  "timestamp_utc": "2026-12-27T01:19:19.384621+00:00",
+  "device": "Linux-5.15.170-qki-consolidate-android13-8-gc89036d1e64a-dirty-aarch64-with-glibc2.35",
+  "sdk": "QAIRT 2.48.0.260626",
+  "warmup": 30,
+  "timed": 200,
+  "eval_frames": 48,
+  "fp32_relu_vs_silu_onnx": {
+    "tp": 163,
+    "fp": 12,
+    "fn": 4,
+    "precision": 0.9314,
+    "recall": 0.976,
+    "mean_matched_iou": 0.9284,
+    "box_mae_px": 1.55
+  },
+  "compiled": [
+    {
+      "tag": "y11_relu_w8a8",
+      "status": "ok",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
+      "size_mb": 2.95,
+      "vtcm_spill_bytes": 0,
+      "vtcm_spill_mb": 0.0
+    },
+    {
+      "tag": "y11_relu_w8a8_nhwc",
+      "status": "ok",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8_nhwc.bin",
+      "size_mb": 2.92,
+      "vtcm_spill_bytes": 0,
+      "vtcm_spill_mb": 0.0
+    },
+    {
+      "tag": "y11_relu_mpq_slim",
+      "status": "ok",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_mpq_slim.bin",
+      "size_mb": 3.0,
+      "vtcm_spill_bytes": 0,
+      "vtcm_spill_mb": 0.0
+    },
+    {
+      "tag": "y11_relu_w4a8_ptq",
+      "status": "ok",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_ptq.bin",
+      "size_mb": 1.77,
+      "vtcm_spill_bytes": 0,
+      "vtcm_spill_mb": 0.0
+    },
+    {
+      "tag": "y11_relu_w4a8_qat",
+      "status": "ok",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_qat.bin",
+      "size_mb": 1.77,
+      "vtcm_spill_bytes": 0,
+      "vtcm_spill_mb": 0.0
+    }
+  ],
+  "microbenchmarks": [
+    {
+      "label": "SiLU W8A8 (Stock NCHW)",
+      "status": "ok",
+      "tag": "yolo11n_int8_w8a8",
+      "bin_path": "/root/qcs8550-multi-camera/models/yolo11n_int8_w8a8.bin",
+      "size_mb": 3.09,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 4.349,
+          "std_ms": 0.213,
+          "p50_ms": 4.28,
+          "p95_ms": 4.906,
+          "p99_ms": 5.185,
+          "fps": 229.92
+        },
+        "end_to_end": {
+          "mean_ms": 6.569,
+          "std_ms": 0.231,
+          "p50_ms": 6.526,
+          "p95_ms": 6.996,
+          "p99_ms": 7.072,
+          "fps": 152.22
+        }
+      },
+      "fidelity": {
+        "tp": 167,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_matched_iou": 0.8868,
+        "box_mae_px": 2.44
+      },
+      "sqnr_db": {
+        "boxes": 30.71,
+        "scores": 18.8
+      }
+    },
+    {
+      "label": "SiLU MPQ-Slim (Stock NCHW)",
+      "status": "ok",
+      "tag": "yolo11n_mpq_slim_nchw",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/quant_study/yolo11n_mpq_slim_nchw.bin",
+      "size_mb": 3.13,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 4.462,
+          "std_ms": 0.382,
+          "p50_ms": 4.415,
+          "p95_ms": 5.05,
+          "p99_ms": 5.119,
+          "fps": 224.11
+        },
+        "end_to_end": {
+          "mean_ms": 6.638,
+          "std_ms": 0.249,
+          "p50_ms": 6.669,
+          "p95_ms": 7.095,
+          "p99_ms": 7.171,
+          "fps": 150.64
+        }
+      },
+      "fidelity": {
+        "tp": 165,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.988,
+        "mean_matched_iou": 0.9632,
+        "box_mae_px": 0.76
+      },
+      "sqnr_db": {
+        "boxes": 30.03,
+        "scores": 19.42
+      }
+    },
+    {
+      "label": "SiLU W4A8 (Naive PTQ)",
+      "status": "ok",
+      "tag": "y11_w4a8_pc",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/quant_study/y11_w4a8_pc.bin",
+      "size_mb": 1.9,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 4.331,
+          "std_ms": 0.273,
+          "p50_ms": 4.266,
+          "p95_ms": 4.893,
+          "p99_ms": 5.018,
+          "fps": 230.89
+        },
+        "end_to_end": {
+          "mean_ms": 6.077,
+          "std_ms": 0.211,
+          "p50_ms": 6.065,
+          "p95_ms": 6.465,
+          "p99_ms": 6.518,
+          "fps": 164.56
+        }
+      },
+      "fidelity": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 167,
+        "precision": 0.0,
+        "recall": 0.0,
+        "mean_matched_iou": 0.0,
+        "box_mae_px": 0.0
+      },
+      "sqnr_db": {
+        "boxes": 16.67,
+        "scores": 0.0
+      }
+    },
+    {
+      "label": "ReLU W8A8 (Kaggle NCHW)",
+      "status": "ok",
+      "tag": "y11_relu_w8a8",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
+      "size_mb": 2.95,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 3.572,
+          "std_ms": 0.519,
+          "p50_ms": 3.707,
+          "p95_ms": 4.376,
+          "p99_ms": 4.545,
+          "fps": 279.99
+        },
+        "end_to_end": {
+          "mean_ms": 6.545,
+          "std_ms": 0.266,
+          "p50_ms": 6.484,
+          "p95_ms": 6.861,
+          "p99_ms": 6.996,
+          "fps": 152.79
+        }
+      },
+      "fidelity": {
+        "tp": 162,
+        "fp": 14,
+        "fn": 5,
+        "precision": 0.9205,
+        "recall": 0.9701,
+        "mean_matched_iou": 0.8703,
+        "box_mae_px": 2.94
+      },
+      "sqnr_db": {
+        "boxes": 24.83,
+        "scores": 5.27
+      }
+    },
+    {
+      "label": "ReLU W8A8 (Kaggle NHWC)",
+      "status": "ok",
+      "tag": "y11_relu_w8a8_nhwc",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8_nhwc.bin",
+      "size_mb": 2.92,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        640,
+        640,
+        3
+      ],
+      "is_nhwc": true,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 5.147,
+          "std_ms": 0.606,
+          "p50_ms": 5.374,
+          "p95_ms": 5.865,
+          "p99_ms": 6.107,
+          "fps": 194.27
+        },
+        "end_to_end": {
+          "mean_ms": 14.15,
+          "std_ms": 2.76,
+          "p50_ms": 14.644,
+          "p95_ms": 16.417,
+          "p99_ms": 17.243,
+          "fps": 70.67
+        }
+      },
+      "fidelity": {
+        "tp": 162,
+        "fp": 14,
+        "fn": 5,
+        "precision": 0.9205,
+        "recall": 0.9701,
+        "mean_matched_iou": 0.8703,
+        "box_mae_px": 2.94
+      },
+      "sqnr_db": {
+        "boxes": 24.83,
+        "scores": 5.27
+      }
+    },
+    {
+      "label": "ReLU MPQ-Slim (Kaggle NCHW)",
+      "status": "ok",
+      "tag": "y11_relu_mpq_slim",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_mpq_slim.bin",
+      "size_mb": 3.0,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 3.936,
+          "std_ms": 0.183,
+          "p50_ms": 3.883,
+          "p95_ms": 4.483,
+          "p99_ms": 4.628,
+          "fps": 254.06
+        },
+        "end_to_end": {
+          "mean_ms": 6.574,
+          "std_ms": 0.277,
+          "p50_ms": 6.519,
+          "p95_ms": 6.986,
+          "p99_ms": 7.317,
+          "fps": 152.1
+        }
+      },
+      "fidelity": {
+        "tp": 161,
+        "fp": 13,
+        "fn": 6,
+        "precision": 0.9253,
+        "recall": 0.9641,
+        "mean_matched_iou": 0.9205,
+        "box_mae_px": 1.77
+      },
+      "sqnr_db": {
+        "boxes": 24.87,
+        "scores": 5.3
+      }
+    },
+    {
+      "label": "ReLU W4A8 (Naive PTQ)",
+      "status": "ok",
+      "tag": "y11_relu_w4a8_ptq",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_ptq.bin",
+      "size_mb": 1.77,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 3.531,
+          "std_ms": 0.501,
+          "p50_ms": 3.708,
+          "p95_ms": 3.906,
+          "p99_ms": 4.471,
+          "fps": 283.23
+        },
+        "end_to_end": {
+          "mean_ms": 6.086,
+          "std_ms": 0.275,
+          "p50_ms": 5.992,
+          "p95_ms": 6.365,
+          "p99_ms": 6.94,
+          "fps": 164.3
+        }
+      },
+      "fidelity": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 167,
+        "precision": 0.0,
+        "recall": 0.0,
+        "mean_matched_iou": 0.0,
+        "box_mae_px": 0.0
+      },
+      "sqnr_db": {
+        "boxes": 18.47,
+        "scores": -0.08
+      }
+    },
+    {
+      "label": "ReLU W4A8 (Kaggle QAT)",
+      "status": "ok",
+      "tag": "y11_relu_w4a8_qat",
+      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_qat.bin",
+      "size_mb": 1.77,
+      "vtcm_spill_mb": 0.0,
+      "input_dims": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "is_nhwc": false,
+      "input_dtype_hex": "0x0408",
+      "u8_fastpath": true,
+      "latency": {
+        "raw_inference": {
+          "mean_ms": 3.743,
+          "std_ms": 0.13,
+          "p50_ms": 3.726,
+          "p95_ms": 3.909,
+          "p99_ms": 4.376,
+          "fps": 267.16
+        },
+        "end_to_end": {
+          "mean_ms": 6.57,
+          "std_ms": 0.236,
+          "p50_ms": 6.603,
+          "p95_ms": 6.895,
+          "p99_ms": 7.172,
+          "fps": 152.2
+        }
+      },
+      "fidelity": {
+        "tp": 152,
+        "fp": 83,
+        "fn": 15,
+        "precision": 0.6468,
+        "recall": 0.9102,
+        "mean_matched_iou": 0.742,
+        "box_mae_px": 6.05
+      },
+      "sqnr_db": {
+        "boxes": 24.03,
+        "scores": 4.14
+      }
+    }
+  ],
+  "htp_profiles": [
+    {
+      "model": "yolo11n_int8_w8a8",
+      "status": "ok",
+      "accelerator_execute_us": 3338.0,
+      "accelerator_no_wait_us": 3269.0,
+      "total_cycles": 8822782,
+      "sum_subevent_cycles": 8822782,
+      "hvx_threads": 4,
+      "activation_pct": 37.52,
+      "conv_pct": 19.43,
+      "transpose_pct": 15.46,
+      "input_nchw_to_nhwc_pct": 9.93,
+      "c2psa_model10_pct": 8.99,
+      "dfl_box_decode_pct": 8.68,
+      "top_1_op": {
+        "cycles": 875873,
+        "pct": 9.93,
+        "category": "Transpose / Layout",
+        "name": "images_0231"
+      },
+      "by_category": [
+        {
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "cycles": 3310442,
+          "count": 155,
+          "pct": 37.52
+        },
+        {
+          "category": "Conv / DWConv",
+          "cycles": 1714266,
+          "count": 85,
+          "pct": 19.43
+        },
+        {
+          "category": "Transpose / Layout",
+          "cycles": 1363866,
+          "count": 9,
+          "pct": 15.46
+        },
+        {
+          "category": "Attention / Softmax / MatMul",
+          "cycles": 1106516,
+          "count": 13,
+          "pct": 12.54
+        },
+        {
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "cycles": 954765,
+          "count": 40,
+          "pct": 10.82
+        },
+        {
+          "category": "ElementWise (Add/Mul/Sub/Div)",
+          "cycles": 186882,
+          "count": 19,
+          "pct": 2.12
+        },
+        {
+          "category": "Resize (Upsample)",
+          "cycles": 111401,
+          "count": 2,
+          "pct": 1.26
+        },
+        {
+          "category": "Pooling",
+          "cycles": 56037,
+          "count": 3,
+          "pct": 0.64
+        },
+        {
+          "category": "Graph I/O",
+          "cycles": 18607,
+          "count": 2,
+          "pct": 0.21
+        }
+      ],
+      "top_10_ops": [
+        {
+          "cycles": 875873,
+          "pct": 9.93,
+          "category": "Transpose / Layout",
+          "name": "images_0231"
+        },
+        {
+          "cycles": 683446,
+          "pct": 7.75,
+          "category": "Conv / DWConv",
+          "name": "/model.0/conv/Conv"
+        },
+        {
+          "cycles": 480884,
+          "pct": 5.45,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.23/dfl/Softmax"
+        },
+        {
+          "cycles": 474307,
+          "pct": 5.38,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.0/act/Mul"
+        },
+        {
+          "cycles": 324623,
+          "pct": 3.68,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/model.23/Concat_output_0_012"
+        },
+        {
+          "cycles": 273581,
+          "pct": 3.1,
+          "category": "Transpose / Layout",
+          "name": "/model.23/Sigmoid_output_0_021"
+        },
+        {
+          "cycles": 249088,
+          "pct": 2.82,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.2/cv2/act/Mul"
+        },
+        {
+          "cycles": 236377,
+          "pct": 2.68,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/MatMul_1"
+        },
+        {
+          "cycles": 222245,
+          "pct": 2.52,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/model.23/Reshape_3"
+        },
+        {
+          "cycles": 221881,
+          "pct": 2.51,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/Softmax"
+        }
+      ],
+      "label": "SiLU W8A8 (Stock NCHW)"
+    },
+    {
+      "model": "y11_relu_w8a8",
+      "status": "ok",
+      "accelerator_execute_us": 2513.0,
+      "accelerator_no_wait_us": 2449.0,
+      "total_cycles": 5619919,
+      "sum_subevent_cycles": 5619919,
+      "hvx_threads": 4,
+      "activation_pct": 31.59,
+      "conv_pct": 0.21,
+      "transpose_pct": 24.82,
+      "input_nchw_to_nhwc_pct": 15.65,
+      "c2psa_model10_pct": 12.81,
+      "dfl_box_decode_pct": 11.93,
+      "top_1_op": {
+        "cycles": 879693,
+        "pct": 15.65,
+        "category": "Transpose / Layout",
+        "name": "images_0231"
+      },
+      "by_category": [
+        {
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "cycles": 1775377,
+          "count": 78,
+          "pct": 31.59
+        },
+        {
+          "category": "Transpose / Layout",
+          "cycles": 1394916,
+          "count": 9,
+          "pct": 24.82
+        },
+        {
+          "category": "Attention / Softmax / MatMul",
+          "cycles": 1101056,
+          "count": 13,
+          "pct": 19.59
+        },
+        {
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "cycles": 952596,
+          "count": 48,
+          "pct": 16.95
+        },
+        {
+          "category": "ElementWise (Add/Mul/Sub/Div)",
+          "cycles": 193890,
+          "count": 19,
+          "pct": 3.45
+        },
+        {
+          "category": "Resize (Upsample)",
+          "cycles": 113612,
+          "count": 2,
+          "pct": 2.02
+        },
+        {
+          "category": "Pooling",
+          "cycles": 57499,
+          "count": 3,
+          "pct": 1.02
+        },
+        {
+          "category": "Graph I/O",
+          "cycles": 19449,
+          "count": 2,
+          "pct": 0.35
+        },
+        {
+          "category": "Conv / DWConv",
+          "cycles": 11524,
+          "count": 85,
+          "pct": 0.21
+        }
+      ],
+      "top_10_ops": [
+        {
+          "cycles": 879693,
+          "pct": 15.65,
+          "category": "Transpose / Layout",
+          "name": "images_0231"
+        },
+        {
+          "cycles": 689417,
+          "pct": 12.27,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.0/act/Relu"
+        },
+        {
+          "cycles": 473518,
+          "pct": 8.43,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/dfl/Softmax"
+        },
+        {
+          "cycles": 327235,
+          "pct": 5.82,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/Concat_output_0_012"
+        },
+        {
+          "cycles": 298904,
+          "pct": 5.32,
+          "category": "Transpose / Layout",
+          "name": "scores_021"
+        },
+        {
+          "cycles": 242045,
+          "pct": 4.31,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/MatMul_1"
+        },
+        {
+          "cycles": 224478,
+          "pct": 3.99,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/Reshape_3"
+        },
+        {
+          "cycles": 217579,
+          "pct": 3.87,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/Softmax"
+        },
+        {
+          "cycles": 180359,
+          "pct": 3.21,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.1/act/Relu"
+        },
+        {
+          "cycles": 160629,
+          "pct": 2.86,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/Sigmoid"
+        }
+      ],
+      "label": "ReLU W8A8 (Kaggle NCHW)"
+    },
+    {
+      "model": "y11_relu_w8a8_nhwc",
+      "status": "ok",
+      "accelerator_execute_us": 2005.0,
+      "accelerator_no_wait_us": 1942.0,
+      "total_cycles": 4545340,
+      "sum_subevent_cycles": 4545340,
+      "hvx_threads": 4,
+      "activation_pct": 35.04,
+      "conv_pct": 0.26,
+      "transpose_pct": 11.22,
+      "input_nchw_to_nhwc_pct": 0.0,
+      "c2psa_model10_pct": 16.05,
+      "dfl_box_decode_pct": 14.91,
+      "top_1_op": {
+        "cycles": 495775,
+        "pct": 10.91,
+        "category": "Activation (SiLU/ReLU/Sigmoid)",
+        "name": "/model.0/act/Relu"
+      },
+      "by_category": [
+        {
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "cycles": 1592657,
+          "count": 78,
+          "pct": 35.04
+        },
+        {
+          "category": "Attention / Softmax / MatMul",
+          "cycles": 1114005,
+          "count": 13,
+          "pct": 24.51
+        },
+        {
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "cycles": 950769,
+          "count": 48,
+          "pct": 20.92
+        },
+        {
+          "category": "Transpose / Layout",
+          "cycles": 509897,
+          "count": 8,
+          "pct": 11.22
+        },
+        {
+          "category": "ElementWise (Add/Mul/Sub/Div)",
+          "cycles": 196774,
+          "count": 19,
+          "pct": 4.33
+        },
+        {
+          "category": "Resize (Upsample)",
+          "cycles": 112335,
+          "count": 2,
+          "pct": 2.47
+        },
+        {
+          "category": "Pooling",
+          "cycles": 53145,
+          "count": 3,
+          "pct": 1.17
+        },
+        {
+          "category": "Conv / DWConv",
+          "cycles": 11808,
+          "count": 85,
+          "pct": 0.26
+        },
+        {
+          "category": "Graph I/O",
+          "cycles": 3950,
+          "count": 2,
+          "pct": 0.09
+        }
+      ],
+      "top_10_ops": [
+        {
+          "cycles": 495775,
+          "pct": 10.91,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.0/act/Relu"
+        },
+        {
+          "cycles": 478096,
+          "pct": 10.52,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/dfl/Softmax"
+        },
+        {
+          "cycles": 324705,
+          "pct": 7.14,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/Concat_output_0_012"
+        },
+        {
+          "cycles": 289922,
+          "pct": 6.38,
+          "category": "Transpose / Layout",
+          "name": "scores_021"
+        },
+        {
+          "cycles": 241216,
+          "pct": 5.31,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/MatMul_1"
+        },
+        {
+          "cycles": 225516,
+          "pct": 4.96,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/Reshape_3"
+        },
+        {
+          "cycles": 218153,
+          "pct": 4.8,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/Softmax"
+        },
+        {
+          "cycles": 200420,
+          "pct": 4.41,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.1/act/Relu"
+        },
+        {
+          "cycles": 159104,
+          "pct": 3.5,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/Sigmoid"
+        },
+        {
+          "cycles": 149021,
+          "pct": 3.28,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.2/cv2/act/Relu"
+        }
+      ],
+      "label": "ReLU W8A8 (Kaggle NHWC)"
+    },
+    {
+      "model": "y11_relu_w4a8_qat",
+      "status": "ok",
+      "accelerator_execute_us": 2497.0,
+      "accelerator_no_wait_us": 2430.0,
+      "total_cycles": 5602463,
+      "sum_subevent_cycles": 5602463,
+      "hvx_threads": 4,
+      "activation_pct": 31.61,
+      "conv_pct": 0.2,
+      "transpose_pct": 24.89,
+      "input_nchw_to_nhwc_pct": 15.75,
+      "c2psa_model10_pct": 12.66,
+      "dfl_box_decode_pct": 12.03,
+      "top_1_op": {
+        "cycles": 882417,
+        "pct": 15.75,
+        "category": "Transpose / Layout",
+        "name": "images_0231"
+      },
+      "by_category": [
+        {
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "cycles": 1770901,
+          "count": 78,
+          "pct": 31.61
+        },
+        {
+          "category": "Transpose / Layout",
+          "cycles": 1394489,
+          "count": 9,
+          "pct": 24.89
+        },
+        {
+          "category": "Attention / Softmax / MatMul",
+          "cycles": 1098311,
+          "count": 13,
+          "pct": 19.6
+        },
+        {
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "cycles": 942284,
+          "count": 48,
+          "pct": 16.82
+        },
+        {
+          "category": "ElementWise (Add/Mul/Sub/Div)",
+          "cycles": 200486,
+          "count": 19,
+          "pct": 3.58
+        },
+        {
+          "category": "Resize (Upsample)",
+          "cycles": 112786,
+          "count": 2,
+          "pct": 2.01
+        },
+        {
+          "category": "Pooling",
+          "cycles": 53558,
+          "count": 3,
+          "pct": 0.96
+        },
+        {
+          "category": "Graph I/O",
+          "cycles": 18607,
+          "count": 2,
+          "pct": 0.33
+        },
+        {
+          "category": "Conv / DWConv",
+          "cycles": 11041,
+          "count": 85,
+          "pct": 0.2
+        }
+      ],
+      "top_10_ops": [
+        {
+          "cycles": 882417,
+          "pct": 15.75,
+          "category": "Transpose / Layout",
+          "name": "images_0231"
+        },
+        {
+          "cycles": 690431,
+          "pct": 12.32,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.0/act/Relu"
+        },
+        {
+          "cycles": 477085,
+          "pct": 8.52,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/dfl/Softmax"
+        },
+        {
+          "cycles": 320402,
+          "pct": 5.72,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/Concat_output_0_012"
+        },
+        {
+          "cycles": 295979,
+          "pct": 5.28,
+          "category": "Transpose / Layout",
+          "name": "scores_021"
+        },
+        {
+          "cycles": 238079,
+          "pct": 4.25,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/MatMul_1"
+        },
+        {
+          "cycles": 225038,
+          "pct": 4.02,
+          "category": "DataMove (Split/Slice/Concat/Reshape)",
+          "name": "/Reshape_3"
+        },
+        {
+          "cycles": 215657,
+          "pct": 3.85,
+          "category": "Attention / Softmax / MatMul",
+          "name": "/model.10/m/m.0/attn/Softmax"
+        },
+        {
+          "cycles": 181364,
+          "pct": 3.24,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/model.1/act/Relu"
+        },
+        {
+          "cycles": 158370,
+          "pct": 2.83,
+          "category": "Activation (SiLU/ReLU/Sigmoid)",
+          "name": "/Sigmoid"
+        }
+      ],
+      "label": "ReLU W4A8 (Kaggle QAT)"
+    }
+  ],
+  "mtmct_epfl_6p": [
+    {
+      "label": "SiLU W8A8 + OSNet W8A8 (Baseline)",
+      "detector": "yolo11n_int8_w8a8.bin",
+      "reid": "osnet_x1_0_int8.bin",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 43.13,
+        "DetA": 63.55,
+        "AssA": 29.28,
+        "LocA": 81.66,
+        "IDF1": 55.6,
+        "IDP": 53.05,
+        "IDR": 58.4,
+        "MOTA": 78.78,
+        "Precision": 89.69,
+        "Recall": 98.74,
+        "TP": 470,
+        "FP": 54,
+        "FN": 6,
+        "IDSW": 41,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.43,
+        "num_gt_ids": 6,
+        "num_pred_ids": 29,
+        "cross_cam_ids": 33
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 58.521,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.516,
+          "detect_4cam_ms": 14.339,
+          "track_4cam_ms": 1.63,
+          "reid_adaptive_ms": 1.482,
+          "assoc_ms": 1.662,
+          "total_ms": 19.78
+        },
+        "throughput": {
+          "sync_fps": 50.56,
+          "aggregate_stream_fps": 202.22
+        },
+        "peak_rss_mb": 385.97,
+        "reid_stats": {
+          "num_global_ids": 37,
+          "cross_cam_ids": 33,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c1"
+            ],
+            "11": [
+              "c1"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c1",
+              "c3"
+            ],
+            "25": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "26": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "30": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "31": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "32": [
+              "c0"
+            ],
+            "33": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "34": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "35": [
+              "c0",
+              "c1"
+            ],
+            "36": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "37": [
+              "c1",
+              "c2"
+            ]
+          },
+          "reid_extractions": 2858,
+          "total_observations": 38217,
+          "reid_skip_ratio": 0.9252
+        }
+      }
+    },
+    {
+      "label": "ReLU W8A8 + OSNet W8A8",
+      "detector": "y11_relu_w8a8.bin",
+      "reid": "osnet_x1_0_int8.bin",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 31.52,
+        "DetA": 58.06,
+        "AssA": 17.17,
+        "LocA": 80.55,
+        "IDF1": 35.84,
+        "IDP": 33.1,
+        "IDR": 39.08,
+        "MOTA": 64.08,
+        "Precision": 83.45,
+        "Recall": 98.53,
+        "TP": 469,
+        "FP": 93,
+        "FN": 7,
+        "IDSW": 71,
+        "Frag": 4,
+        "mean_loc_err_cells": 1.52,
+        "num_gt_ids": 6,
+        "num_pred_ids": 30,
+        "cross_cam_ids": 31
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 53.342,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.502,
+          "detect_4cam_ms": 12.454,
+          "track_4cam_ms": 1.669,
+          "reid_adaptive_ms": 1.536,
+          "assoc_ms": 1.727,
+          "total_ms": 18.037
+        },
+        "throughput": {
+          "sync_fps": 55.44,
+          "aggregate_stream_fps": 221.76
+        },
+        "peak_rss_mb": 425.26,
+        "reid_stats": {
+          "num_global_ids": 33,
+          "cross_cam_ids": 31,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2"
+            ],
+            "24": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "25": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "26": [
+              "c0"
+            ],
+            "27": [
+              "c0"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "30": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "31": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "32": [
+              "c0",
+              "c1"
+            ],
+            "33": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ]
+          },
+          "reid_extractions": 3048,
+          "total_observations": 37728,
+          "reid_skip_ratio": 0.9192
+        }
+      }
+    },
+    {
+      "label": "ReLU MPQ-Slim + OSNet W8A8",
+      "detector": "y11_relu_mpq_slim.bin",
+      "reid": "osnet_x1_0_int8.bin",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 28.92,
+        "DetA": 58.59,
+        "AssA": 14.34,
+        "LocA": 80.6,
+        "IDF1": 31.56,
+        "IDP": 29.26,
+        "IDR": 34.24,
+        "MOTA": 69.54,
+        "Precision": 84.38,
+        "Recall": 98.74,
+        "TP": 470,
+        "FP": 87,
+        "FN": 6,
+        "IDSW": 52,
+        "Frag": 3,
+        "mean_loc_err_cells": 1.53,
+        "num_gt_ids": 6,
+        "num_pred_ids": 29,
+        "cross_cam_ids": 32
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 54.481,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.481,
+          "detect_4cam_ms": 12.905,
+          "track_4cam_ms": 1.651,
+          "reid_adaptive_ms": 1.522,
+          "assoc_ms": 1.714,
+          "total_ms": 18.423
+        },
+        "throughput": {
+          "sync_fps": 54.28,
+          "aggregate_stream_fps": 217.12
+        },
+        "peak_rss_mb": 442.7,
+        "reid_stats": {
+          "num_global_ids": 35,
+          "cross_cam_ids": 32,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "25": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "26": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "30": [
+              "c0",
+              "c1"
+            ],
+            "31": [
+              "c0"
+            ],
+            "32": [
+              "c0",
+              "c3"
+            ],
+            "33": [
+              "c2",
+              "c3"
+            ],
+            "34": [
+              "c3"
+            ],
+            "35": [
+              "c3"
+            ]
+          },
+          "reid_extractions": 3004,
+          "total_observations": 37750,
+          "reid_skip_ratio": 0.9204
+        }
+      }
+    },
+    {
+      "label": "ReLU W4A8-PTQ + OSNet W4A8-QAT",
+      "detector": "y11_relu_w4a8_ptq.bin",
+      "reid": "os10_w4a8_qat.bin",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 0.0,
+        "DetA": 0.0,
+        "AssA": 0.0,
+        "LocA": 0.0,
+        "IDF1": 0.0,
+        "IDP": 0.0,
+        "IDR": 0.0,
+        "MOTA": 0.0,
+        "Precision": 0.0,
+        "Recall": 0.0,
+        "TP": 0,
+        "FP": 0,
+        "FN": 476,
+        "IDSW": 0,
+        "Frag": 0,
+        "mean_loc_err_cells": 0.0,
+        "num_gt_ids": 6,
+        "num_pred_ids": 0,
+        "cross_cam_ids": 0
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 35.649,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.472,
+          "detect_4cam_ms": 11.502,
+          "track_4cam_ms": 0.047,
+          "reid_adaptive_ms": 0.001,
+          "assoc_ms": 0.018,
+          "total_ms": 12.053
+        },
+        "throughput": {
+          "sync_fps": 82.97,
+          "aggregate_stream_fps": 331.87
+        },
+        "peak_rss_mb": 458.71,
+        "reid_stats": {
+          "num_global_ids": 0,
+          "cross_cam_ids": 0,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {},
+          "reid_extractions": 0,
+          "total_observations": 0,
+          "reid_skip_ratio": 0.0
+        }
+      }
+    },
+    {
+      "label": "ReLU W4A8-QAT + OSNet W4A8-QAT (FULL W4A8)",
+      "detector": "y11_relu_w4a8_qat.bin",
+      "reid": "os10_w4a8_qat.bin",
+      "metrics": {
+        "eval_frames": 115,
+        "max_dist_cells": 6.0,
+        "HOTA": 13.75,
+        "DetA": 39.95,
+        "AssA": 4.77,
+        "LocA": 82.27,
+        "IDF1": 10.65,
+        "IDP": 8.22,
+        "IDR": 15.13,
+        "MOTA": -51.26,
+        "Precision": 53.88,
+        "Recall": 99.16,
+        "TP": 472,
+        "FP": 404,
+        "FN": 4,
+        "IDSW": 312,
+        "Frag": 2,
+        "mean_loc_err_cells": 1.39,
+        "num_gt_ids": 6,
+        "num_pred_ids": 42,
+        "cross_cam_ids": 44
+      },
+      "pipeline": {
+        "stream_backend": "gstreamer",
+        "detector_backend": "qnn_htp_int8",
+        "reid_backend": "qnn_htp_int8",
+        "use_homography": true,
+        "num_cameras": 4,
+        "start_frame": 0,
+        "processed_sync_frames": 2955,
+        "processed_camera_frames": 11820,
+        "wall_elapsed_s": 61.764,
+        "timings_per_sync_step_ms": {
+          "decode_ms": 0.478,
+          "detect_4cam_ms": 12.3,
+          "track_4cam_ms": 2.31,
+          "reid_adaptive_ms": 2.957,
+          "assoc_ms": 2.654,
+          "total_ms": 20.883
+        },
+        "throughput": {
+          "sync_fps": 47.89,
+          "aggregate_stream_fps": 191.54
+        },
+        "peak_rss_mb": 472.38,
+        "reid_stats": {
+          "num_global_ids": 49,
+          "cross_cam_ids": 44,
+          "same_cam_collisions": 0,
+          "cameras_per_id": {
+            "1": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "2": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "3": [
+              "c1"
+            ],
+            "4": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "5": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "6": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "7": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "8": [
+              "c1",
+              "c2"
+            ],
+            "9": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "10": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "11": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "12": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "13": [
+              "c1"
+            ],
+            "14": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "15": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "16": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "17": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "18": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "19": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "20": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "21": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "22": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "23": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "24": [
+              "c1"
+            ],
+            "25": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "26": [
+              "c1"
+            ],
+            "27": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "28": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "29": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "30": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "31": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "32": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "33": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "34": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "35": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "36": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "37": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "38": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "39": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "40": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "41": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "42": [
+              "c2",
+              "c3"
+            ],
+            "43": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "44": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "45": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "46": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "47": [
+              "c0",
+              "c1"
+            ],
+            "48": [
+              "c0",
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "49": [
+              "c3"
+            ]
+          },
+          "reid_extractions": 6099,
+          "total_observations": 47642,
+          "reid_skip_ratio": 0.872
+        }
+      }
+    }
+  ],
+  "training_summary": {
+    "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "dataset": "COCO val2017 (4800 train / 200 val)",
+    "stage1_epochs": 6,
+    "stage2_epochs": 6,
+    "silu_replaced": 77,
+    "fuse_mean_diff": 1.2068779824403464e-06,
+    "total_sec": 1446.8,
+    "stage0_zero_shot_relu": {
+      "person_precision": 0.773,
+      "person_recall": 0.8266,
+      "person_f1": 0.7989,
+      "mean_iou": 0.8743,
+      "box_mae_px": 4.276,
+      "person_logit_cos": 0.9865,
+      "person_logit_mae": 1.7445,
+      "tp": 286,
+      "fp": 84,
+      "fn": 60
+    },
+    "stage1_best_relu": {
+      "person_precision": 0.7565,
+      "person_recall": 0.8439,
+      "person_f1": 0.7978,
+      "mean_iou": 0.8783,
+      "box_mae_px": 3.933,
+      "person_logit_cos": 0.9875,
+      "person_logit_mae": 1.6843,
+      "tp": 292,
+      "fp": 94,
+      "fn": 54
+    },
+    "stage1_history": [
+      {
+        "epoch": 1,
+        "lr": 0.000281,
+        "loss": 0.2115,
+        "box": 0.184,
+        "cls": 0.0209,
+        "feat": 0.0066,
+        "sec": 85.0,
+        "person_precision": 0.7513,
+        "person_recall": 0.8468,
+        "person_f1": 0.7962,
+        "mean_iou": 0.8621,
+        "box_mae_px": 4.931,
+        "person_logit_cos": 0.9852,
+        "person_logit_mae": 1.9554,
+        "tp": 293,
+        "fp": 97,
+        "fn": 53
+      },
+      {
+        "epoch": 2,
+        "lr": 0.000227,
+        "loss": 0.2077,
+        "box": 0.1811,
+        "cls": 0.02,
+        "feat": 0.0066,
+        "sec": 84.3
+      },
+      {
+        "epoch": 3,
+        "lr": 0.000155,
+        "loss": 0.2022,
+        "box": 0.1766,
+        "cls": 0.0191,
+        "feat": 0.0065,
+        "sec": 84.3
+      },
+      {
+        "epoch": 4,
+        "lr": 8.3e-05,
+        "loss": 0.1946,
+        "box": 0.1699,
+        "cls": 0.0184,
+        "feat": 0.0064,
+        "sec": 84.3
+      },
+      {
+        "epoch": 5,
+        "lr": 2.9e-05,
+        "loss": 0.1892,
+        "box": 0.1653,
+        "cls": 0.0176,
+        "feat": 0.0063,
+        "sec": 84.6,
+        "person_precision": 0.745,
+        "person_recall": 0.8613,
+        "person_f1": 0.7989,
+        "mean_iou": 0.8739,
+        "box_mae_px": 4.045,
+        "person_logit_cos": 0.9869,
+        "person_logit_mae": 1.7637,
+        "tp": 298,
+        "fp": 102,
+        "fn": 48
+      },
+      {
+        "epoch": 6,
+        "lr": 1e-05,
+        "loss": 0.185,
+        "box": 0.1616,
+        "cls": 0.0172,
+        "feat": 0.0062,
+        "sec": 84.4,
+        "person_precision": 0.7565,
+        "person_recall": 0.8439,
+        "person_f1": 0.7978,
+        "mean_iou": 0.8783,
+        "box_mae_px": 3.933,
+        "person_logit_cos": 0.9875,
+        "person_logit_mae": 1.6843,
+        "tp": 292,
+        "fp": 94,
+        "fn": 54
+      }
+    ],
+    "stage2_zero_shot_w4a8": {
+      "person_precision": 0.3976,
+      "person_recall": 0.0954,
+      "person_f1": 0.1538,
+      "mean_iou": 0.8096,
+      "box_mae_px": 7.36,
+      "person_logit_cos": 0.9778,
+      "person_logit_mae": 2.2515,
+      "tp": 33,
+      "fp": 50,
+      "fn": 313
+    },
+    "stage2_best_w4a8_qat": {
+      "person_precision": 0.7548,
+      "person_recall": 0.8006,
+      "person_f1": 0.777,
+      "mean_iou": 0.8251,
+      "box_mae_px": 5.857,
+      "person_logit_cos": 0.9853,
+      "person_logit_mae": 1.8601,
+      "tp": 277,
+      "fp": 90,
+      "fn": 69
+    },
+    "stage2_history": [
+      {
+        "epoch": 1,
+        "lr": 0.000187,
+        "loss": 0.2799,
+        "sec": 153.2,
+        "person_precision": 0.6054,
+        "person_recall": 0.8382,
+        "person_f1": 0.703,
+        "mean_iou": 0.834,
+        "box_mae_px": 5.609,
+        "person_logit_cos": 0.9806,
+        "person_logit_mae": 2.165,
+        "tp": 290,
+        "fp": 189,
+        "fn": 56
+      },
+      {
+        "epoch": 2,
+        "lr": 0.000153,
+        "loss": 0.2748,
+        "sec": 154.2,
+        "person_precision": 0.6636,
+        "person_recall": 0.8266,
+        "person_f1": 0.7362,
+        "mean_iou": 0.8211,
+        "box_mae_px": 6.637,
+        "person_logit_cos": 0.9855,
+        "person_logit_mae": 1.8187,
+        "tp": 286,
+        "fp": 145,
+        "fn": 60
+      },
+      {
+        "epoch": 3,
+        "lr": 0.000105,
+        "loss": 0.2719,
+        "sec": 152.8,
+        "person_precision": 0.6455,
+        "person_recall": 0.8526,
+        "person_f1": 0.7347,
+        "mean_iou": 0.8328,
+        "box_mae_px": 5.476,
+        "person_logit_cos": 0.9853,
+        "person_logit_mae": 1.8571,
+        "tp": 295,
+        "fp": 162,
+        "fn": 51
+      },
+      {
+        "epoch": 4,
+        "lr": 5.8e-05,
+        "loss": 0.2664,
+        "sec": 154.1,
+        "person_precision": 0.7548,
+        "person_recall": 0.8006,
+        "person_f1": 0.777,
+        "mean_iou": 0.8251,
+        "box_mae_px": 5.857,
+        "person_logit_cos": 0.9853,
+        "person_logit_mae": 1.8601,
+        "tp": 277,
+        "fp": 90,
+        "fn": 69
+      },
+      {
+        "epoch": 5,
+        "lr": 2.3e-05,
+        "loss": 0.2607,
+        "sec": 153.1,
+        "person_precision": 0.6597,
+        "person_recall": 0.8179,
+        "person_f1": 0.7303,
+        "mean_iou": 0.8377,
+        "box_mae_px": 5.058,
+        "person_logit_cos": 0.9846,
+        "person_logit_mae": 1.9143,
+        "tp": 283,
+        "fp": 146,
+        "fn": 63
+      },
+      {
+        "epoch": 6,
+        "lr": 1e-05,
+        "loss": 0.2526,
+        "sec": 153.4,
+        "person_precision": 0.6659,
+        "person_recall": 0.8526,
+        "person_f1": 0.7478,
+        "mean_iou": 0.83,
+        "box_mae_px": 5.45,
+        "person_logit_cos": 0.9838,
+        "person_logit_mae": 2.1169,
+        "tp": 295,
+        "fp": 148,
+        "fn": 51
+      }
+    ],
+    "artifacts": {
+      "relu_split_onnx": "yolo11n_relu_640_split.onnx",
+      "relu_w4a8_qat_split_onnx": "yolo11n_relu_w4a8_qat_640_split.onnx"
+    },
+    "stage1_initial_15ep_milestones": {
+      "zero_shot": {
+        "person_precision": 0.0,
+        "person_recall": 0.0,
+        "person_f1": 0.0,
+        "mean_iou": 0.0,
+        "box_mae_px": 999.0,
+        "person_logit_cos": 0.9806,
+        "fn": 346
+      },
+      "ep01": {
+        "loss": 0.353,
+        "person_precision": 0.301,
+        "person_recall": 0.63,
+        "person_f1": 0.407,
+        "mean_iou": 0.782,
+        "box_mae_px": 7.09,
+        "person_logit_cos": 0.9694
+      },
+      "ep05": {
+        "loss": 0.2581,
+        "person_precision": 0.705,
+        "person_recall": 0.725,
+        "person_f1": 0.715,
+        "mean_iou": 0.838,
+        "box_mae_px": 6.1,
+        "person_logit_cos": 0.983
+      },
+      "ep10": {
+        "loss": 0.207,
+        "person_precision": 0.696,
+        "person_recall": 0.821,
+        "person_f1": 0.753,
+        "mean_iou": 0.861,
+        "box_mae_px": 4.85,
+        "person_logit_cos": 0.9823
+      },
+      "ep15": {
+        "loss": 0.1783,
+        "person_precision": 0.773,
+        "person_recall": 0.827,
+        "person_f1": 0.799,
+        "mean_iou": 0.874,
+        "box_mae_px": 4.28,
+        "person_logit_cos": 0.9865
+      }
+    },
+    "execution_note": "Executed identically on local RTX 4050 Laptop GPU (6 GB) because Kaggle kernel hoangkhanhtung/yolo11n-relu-w4a8-qat-distillation-for-qcs8550 remained QUEUED ~45 min before transitioning to RUNNING."
+  }
+}
