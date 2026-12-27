@@ -1,16 +1,20 @@
-# Kaggle GPU Pipeline: `YOLO11n` (`SiLU → ReLU`) + `W4A8` QAT for QCS8550
+# Kaggle GPU Pipeline (Unattended): `YOLO11n` (`SiLU → ReLU`) + `W4A8-Head8` QAT
 
-Per-op Hexagon HTP v73 profiling ([docs/QUANTIZATION_STUDY.md](../../docs/QUANTIZATION_STUDY.md)) revealed that **unfused `SiLU` activations consume `37.5%` of `YOLO11n` NPU cycles**, whereas `OSNet-x1.0`'s **fused `ReLU` consumes only `0.3%`**. Replacing `SiLU → ReLU` (avoiding `ReLU6` / `Clip v13` warnings in `QAIRT 2.48`) and running **multi-scale distillation + `W4A8` STE QAT** on COCO `val2017` (`4,800` train / `200` val, disjoint from EPFL & Wildtrack) prepares both `W8A8`/`MPQ-Slim` and `W4A8` HTP binaries.
+Mounts **`awsaf49/coco-2017-dataset`** (`118,287` `train2017` / `5,000` `val2017`) read-only directly on Kaggle NVMe — **zero download time** and **zero images written to `/kaggle/working/`**, so `kernels_output` downloads only 5 tiny artifacts (~32 MB).
 
-## Launch via Python Kaggle API
+## 3-Stage Pipeline (~2.2–2.7 h on Kaggle T4/P100)
+1. **Stage 1 (`25` ep, rotating `30k` imgs/ep, `AMP fp16`):** `SiLU → ReLU` (`77/77`) multi-scale distillation with added **person-logit alignment (`l_person_logit`)** → `yolo11n_relu_640_split.onnx`.
+2. **Stage 2A (`10` ep, `20k` imgs/ep):** **`W4A8-Head8` QAT** (`81` `INT4` convs + `6` tiny `INT8` final head convs `cv2.*.2`, `cv3.*.2`) → `yolo11n_relu_w4a8_head8_640_split.onnx` + `yolo11n_relu_w4a8_head8_names.json`.
+3. **Stage 2B (`6` ep, `20k` imgs/ep):** Pure `W4A8` QAT (all `87` trainable convs snapped to `INT4 [-7..+7]`) → `yolo11n_relu_w4a8_qat_640_split.onnx`.
 
+## Python Kaggle API Commands
 ```bash
+# Push (fire-and-forget; safe to shut down laptop)
 python -c "from kaggle.api.kaggle_api_extended import KaggleApi; api=KaggleApi(); api.authenticate(); print(api.kernels_push('kaggle/yolo11n_relu6_w4a8'))"
-python -c "from kaggle.api.kaggle_api_extended import KaggleApi; api=KaggleApi(); api.authenticate(); print(api.kernels_status('hoangkhanhtung/yolo11n-relu6-w4a8-qcs8550'))"
-python -c "from kaggle.api.kaggle_api_extended import KaggleApi; api=KaggleApi(); api.authenticate(); api.kernels_output('hoangkhanhtung/yolo11n-relu6-w4a8-qcs8550', path='outputs/kaggle_out')"
-```
 
-## Outputs
-- `yolo11n_relu_640_split.onnx` — distilled FP32 `YOLO11n-ReLU` split-head `[boxes(1,4,8400), scores(1,80,8400)]`
-- `yolo11n_relu_w4a8_qat_640_split.onnx` — fused Conv+BN `W4A8` STE QAT checkpoint snapped to exact `INT4 [-7..+7]` per-channel grid
-- `kaggle_train_summary.json` — training curves and validation metrics vs frozen FP32 `YOLO11n-SiLU` teacher
+# Check status when back online
+python -c "from kaggle.api.kaggle_api_extended import KaggleApi; api=KaggleApi(); api.authenticate(); print(api.kernels_status('hoangkhanhtung/yolo11n-relu-w4a8-qat-distillation-for-qcs8550'))"
+
+# Pull the 5 compact outputs (~32 MB)
+python -c "from kaggle.api.kaggle_api_extended import KaggleApi; api=KaggleApi(); api.authenticate(); api.kernels_output('hoangkhanhtung/yolo11n-relu-w4a8-qat-distillation-for-qcs8550', path='outputs/kaggle_v2')"
+```
