@@ -1,4 +1,4 @@
-"""Qualcomm AI Residency-grade Quantization Research Study on QCS8550 (HTP v73, QAIRT 2.48).
+"""Post-Training Quantization, Mixed-Precision & HTP v73 Op-Profiling Study on QCS8550 (QAIRT 2.48).
 
 Experiments:
   1) PTQ Calibration & Granularity Ablation (Per-Tensor vs Per-Channel, min-max / sqnr / mse / percentile / entropy)

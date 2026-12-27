@@ -5,7 +5,7 @@
 ![Precision](https://img.shields.io/badge/NPU-Full%20INT8%20(W8A8)-brightgreen)
 ![Throughput](https://img.shields.io/badge/4--Cam%20End--to--End-189.8%20Agg%20FPS-orange)
 
-End-to-end **Full-INT8 (`W8A8`) Edge Multi-Camera Person Tracking and Cross-Camera Re-identification (ReID)** running **4 synchronized indoor cameras well beyond real-time (`47.4 FPS/cam`, `189.8 Aggregate FPS`)** directly on the **Qualcomm QCS8550 Hexagon NPU (HTP v73)** — built with a native **C++ QNN runtime (NEON + direct `uint8` fast-path)**, **Split-Head YOLOv8n ONNX**, **GStreamer multi-stream ingestion**, **Adaptive Keyframe ReID**, **Multi-View Floor-Plane Fusion**, and a **Track-2-ready Unified Trajectory Timeline (JSON + SQLite)**.
+End-to-end **Full-INT8 (`W8A8`) Edge Multi-Camera Person Tracking and Cross-Camera Re-identification (ReID)** running **4 synchronized indoor cameras well beyond real-time (`47.4 FPS/cam`, `189.8 Aggregate FPS`)** directly on the **Qualcomm QCS8550 Hexagon NPU (HTP v73)** — built with a native **C++ QNN runtime (NEON + direct `uint8` fast-path)**, **Split-Head YOLOv8n ONNX**, **GStreamer multi-stream ingestion**, **Adaptive Keyframe ReID**, **Multi-View Floor-Plane Fusion**, and a **queryable Unified Trajectory Timeline (JSON + SQLite)**.
 
 <p align="center">
   <img src="docs/assets/demo_2x2.gif" alt="4-Camera Indoor Tracking and Cross-Camera ReID on QCS8550" width="760" />
@@ -18,7 +18,7 @@ End-to-end **Full-INT8 (`W8A8`) Edge Multi-Camera Person Tracking and Cross-Came
 - **747.3 FPS OSNet-x0.25 `W8A8` (`1.34 ms` raw / `1.67 ms` E2E)**, **`0.59 MB`**, **`0.00 MB` VTCM spill**, preserving **`0.9927` mean cosine similarity** vs FP32.
 - **92.5% Fewer ReID NPU Calls** via **Adaptive Keyframe ReID** (extract only on track birth, post-occlusion reappearance, or every `K=15` frames → **`1.21 ms` total across 4 cameras**).
 - **+109.45 MOTA / Strong Multi-View Gain** vs Appearance-Only (`MOTA: -34.03% → +75.42%` Full-INT8 / `+72.48%` FP16, `IDSW: 168 → 49` Full-INT8; **`82.52%` MOTA / `63.79%` IDF1 / `48.19%` HOTA** on moderate density frames `100..1500`).
-- **Track-2 Ready Output:** Exports structured `timeline.json` and indexed `timeline.db` (SQLite) storing `global_id`, `camera_id`, timestamps, bounding boxes, floor coordinates, and 512-d L2-normalized embeddings for instant queries like *"all appearances of person #1"*.
+- **Structured Trajectory Timeline:** Exports structured `timeline.json` and indexed `timeline.db` (SQLite) storing `global_id`, `camera_id`, timestamps, bounding boxes, floor coordinates, and 512-d L2-normalized embeddings for instant queries like *"all appearances of person #1"*.
 
 ---
 
@@ -43,7 +43,7 @@ flowchart LR
         GAL["GlobalReIDManager<br/>(Multi-View Clustering + EMA Gallery)"]
     end
 
-    subgraph Out["Track-2 Ready Outputs"]
+    subgraph Out["Structured Outputs"]
         TL["timeline.json + timeline.db<br/>(Indexed SQLite)"]
         VIS["demo_2x2.mp4 / GIF<br/>(Live Floor-Plan Mini-Map)"]
     end
@@ -55,7 +55,7 @@ flowchart LR
     GAL --> VIS
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module contracts, Track-2 JSON schema, and [AGENTS.md](AGENTS.md) for engineering conventions.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module contracts, timeline JSON schema, and [AGENTS.md](AGENTS.md) for engineering conventions.
 
 ---
 
@@ -101,7 +101,7 @@ Evaluated across **all `2,955` synchronized frames (`11,820` camera frames)**, `
 
 ### 3. Model Selection Ablation (All `W8A8`, `0.00 MB` VTCM Spill)
 
-Empirically evaluated **3 Split-Head detectors** (`YOLOv8n`, `YOLO11n`, `YOLOv8s`) and **3 ReID backbones** (`OSNet-x0.25`, `OSNet-x1.0`, `ResNet18`) directly on QCS8550 (`EPFL 6p`, `2,955` sync frames, GStreamer + Homography). Full analysis & interview guide: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | [results/model_ablation.md](results/model_ablation.md).
+Empirically evaluated **3 Split-Head detectors** (`YOLOv8n`, `YOLO11n`, `YOLOv8s`) and **3 ReID backbones** (`OSNet-x0.25`, `OSNet-x1.0`, `ResNet18`) directly on QCS8550 (`EPFL 6p`, `2,955` sync frames, GStreamer + Homography). Full analysis & design trade-offs: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | [results/model_ablation.md](results/model_ablation.md).
 
 | Configuration (All `W8A8`, `0 MB` Spill) | Total Size | HOTA (%) | DetA (%) | AssA (%) | IDF1 (%) | MOTA (%) | IDSW | Sync FPS | Agg FPS |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -145,7 +145,7 @@ Deep-dive ablation across **17 compiled QNN binaries** covering PTQ calibration 
 2. **Eliminating the `float32 ↔ uint8` Host Bottleneck (`qnn_runner_infer_u8`):** Profiling revealed `W8A8` NPU inference was already `2.61 ms` (`2.58×` faster than `FP16`), while Python/C++ wasted `8.66 ms` converting `uint8` images to `float32 / 255` and right back to `uint8`. Adding a direct `uint8` C ABI fast-path (`qnn_runner_infer_u8`) + ARMv8.2 NEON auto-vectorization (`-O3 -ffast-math -ftree-vectorize -march=armv8.2-a`) doubled end-to-end 4-camera throughput from **`90.8` → `189.8 Aggregate FPS`**.
 3. **On-Device QAIRT 2.48 Compilation:** Handled the SDK version gap between Qualcomm AI Hub (`2.51–2.53`) and QCS8550 (`2.48`, error `0x1388`) by building a fully reproducible on-device pipeline (`qairt-converter → qairt-quantizer → qnn-context-binary-generator`).
 4. **Adaptive Keyframe ReID & Pure-NumPy Hungarian:** Skips **92.5%** of redundant ReID calls (`1.21 ms` total for 4 cameras). Implements an exact O(n³) Hungarian solver with zero `SciPy` dependency.
-5. **Calibrated Multi-View Fusion & Track-2 Readiness:** Scales EPFL `H_ground` (`360×360 → 56×56`, `1.56` cell error), runs per-frame multi-view clustering + velocity gating + OSNet ReID re-entry, and exports indexed SQLite/JSON timelines. Compatible with NVIDIA Jetson/DeepStream via static ONNX IR and [scripts/export_tensorrt.sh](scripts/export_tensorrt.sh).
+5. **Calibrated Multi-View Fusion & Trajectory Indexing:** Scales EPFL `H_ground` (`360×360 → 56×56`, `1.56` cell error), runs per-frame multi-view clustering + velocity gating + OSNet ReID re-entry, and exports indexed SQLite/JSON timelines. Compatible with NVIDIA Jetson/DeepStream via static ONNX IR and [scripts/export_tensorrt.sh](scripts/export_tensorrt.sh).
 
 ---
 
@@ -155,7 +155,7 @@ Deep-dive ablation across **17 compiled QNN binaries** covering PTQ calibration 
 qcs8550-multi-camera/
 ├── AGENTS.md                   # Engineering & hardware-in-the-loop conventions
 ├── docs/
-│   ├── ARCHITECTURE.md         # System design & Track-2 timeline schema
+│   ├── ARCHITECTURE.md         # System design & trajectory timeline schema
 │   ├── DESIGN_DECISIONS.md     # Model ablations, scale stress-test & failure modes
 │   ├── QUANTIZATION_STUDY.md   # QAIRT 2.48 PTQ, MPQ, W4A8 & HTP v73 op-profiling study
 │   └── assets/demo_2x2.gif     # 4-camera QCS8550 demo with live floor-plan mini-map
@@ -194,7 +194,7 @@ python3 scripts/compile_qnn.py --only-yolo-split-w8a8
 # 4. Run 4-precision single-model CPU vs NPU benchmark
 python3 scripts/benchmark_npu.py --warmup 20 --timed 200 --eval-frames 50 --eval-crops 100
 
-# 5. Run Full-INT8 4-camera GStreamer pipeline & export Track-2 timeline (JSON + SQLite)
+# 5. Run Full-INT8 4-camera GStreamer pipeline & export unified timeline (JSON + SQLite)
 python3 scripts/run_pipeline.py --stream-backend gstreamer --det-backend qnn_htp_int8 --reid-backend qnn_htp_int8
 
 # 6. Run full-sequence MTMCT evaluation (Full-INT8 vs FP16 vs Appearance-Only)

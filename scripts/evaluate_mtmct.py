@@ -62,7 +62,7 @@ def render_markdown(report: Dict[str, Any]) -> str:
         "",
         "## Key Notes",
         "- Calibration fix: `calibration-6p.txt` `H_ground` projects onto a `360×360` canvas, scaled by `56/360` to align with `gt_lab_6p.txt`'s `56×56` room grid (~1–2 cell mean localization error across all 4 cameras).",
-        "- Evaluation follows CVPR/AI City Track 1 methodology: detections from all 4 cameras are fused per `global_id` onto the room floor plane, so split identities across cameras directly incur FP/IDSW penalties in **HOTA**, **IDF1**, and **MOTA**.",
+        "- Evaluation follows standard Multi-Camera Tracking (MTMCT) evaluation methodology: detections from all 4 cameras are fused per `global_id` onto the room floor plane, so split identities across cameras directly incur FP/IDSW penalties in **HOTA**, **IDF1**, and **MOTA**.",
         "",
     ])
     return "\n".join(lines)

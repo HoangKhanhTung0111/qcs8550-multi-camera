@@ -1,6 +1,6 @@
 # AGENTS.md — Engineering Conventions
 
-This repository implements **Real-Time Indoor Multi-Camera Person Tracking & Cross-Camera ReID** on the **Qualcomm QCS8550 (Hexagon NPU HTP v73)**, aligned with Track 1 of Edge Multi-Camera Video Understanding.
+This repository implements **Real-Time Indoor Multi-Camera Person Tracking & Cross-Camera ReID** on the **Qualcomm QCS8550 (Hexagon NPU HTP v73)**.
 
 ## 1. Workflow & Verification Rules
 - **Spec-Driven & Hardware-in-the-Loop:** Always follow `docs/ARCHITECTURE.md` and `configs/pipeline.yaml`. Every inference, quantization, or pipeline change must be verified directly on the target QCS8550 device (`root@100.66.59.65`, working dir `/root/qcs8550-multi-camera`).
@@ -12,7 +12,7 @@ This repository implements **Real-Time Indoor Multi-Camera Person Tracking & Cro
 - **Backend Abstraction:** Inference code must sit behind `BaseDetector` and `BaseReIDExtractor` (`src/inference/base.py`) so switching between `onnx_cpu`, `qnn_htp_fp16`, `qnn_htp_int8`, or NVIDIA `tensorrt` requires only config changes.
 - **Minimal-Overhead C++ Core:** QNN HTP context binary execution lives in `cpp/qnn_engine/` and exposes a clean C ABI (`libqnn_runner.so`) consumed by Python via `ctypes`. Keep tensor allocation outside the per-frame hot loop.
 - **Stream Ingestion:** Use GStreamer (`gi.repository.Gst`) on Linux/QCS8550 for both local files and `rtsp://` IP cameras, with OpenCV `VideoCapture` fallback for local dev/debugging.
-- **Track-2 Readiness:** Timeline exports must strictly adhere to the JSON schema in `docs/ARCHITECTURE.md` so downstream VLM/RAG indexing can query global IDs, cameras, timestamps, bounding boxes, and embeddings.
+- **Structured Timeline Export:** Timeline exports must strictly adhere to the JSON schema in `docs/ARCHITECTURE.md` so downstream indexing and search tools can query global IDs, cameras, timestamps, bounding boxes, and embeddings.
 
 ## 3. Git Commit Conventions
 - Make **atomic, single-concern commits** using **Conventional Commits** (`chore:`, `feat(scope):`, `perf(scope):`, `fix(scope):`, `docs:`).

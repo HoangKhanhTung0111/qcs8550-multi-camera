@@ -28,7 +28,7 @@ flowchart LR
         GAL["GlobalReIDManager<br/>(Cosine + EMA Gallery + ST Gating)"]
     end
 
-    subgraph Out["Track-2 Ready Outputs"]
+    subgraph Out["Structured Outputs"]
         JSON["Unified Trajectory Timeline<br/>(JSON / SQLite)"]
         DEMO["2x2 Multi-Cam Video<br/>(Global ID + HUD)"]
     end
@@ -53,11 +53,11 @@ flowchart LR
 | Single-Cam Tracker | `src/tracking/` | Per-camera `ByteTrack` maintaining local track IDs with Kalman filtering and pure-NumPy Hungarian solver. |
 | Cross-Cam ReID | `src/reid/` | `GlobalReIDManager` with multi-view floor-plane clustering, velocity gating, EMA embedding gallery, and adaptive extraction trigger. |
 | Eval Metrics | `src/eval/metrics.py` | Pure-NumPy HOTA, DetA, AssA, LocA, IDF1, MOTA, and IDSW evaluator. |
-| Timeline Export | `src/pipeline/timeline_store.py` | Produces unified cross-camera trajectories (JSON + indexed SQLite) ready for Track 2 VLM/RAG search. |
+| Timeline Export | `src/pipeline/timeline_store.py` | Produces unified cross-camera trajectories (JSON + indexed SQLite) for downstream video analytics and search. |
 
-## Track-2 Ready Unified Trajectory Timeline Schema
+## Unified Trajectory Timeline Schema
 
-Each track segment emitted to `outputs/timeline.json` (and optional SQLite store) follows this schema so a downstream VLM/RAG module can answer queries like *"all appearances of person #102"*:
+Each track segment emitted to `outputs/timeline.json` (and optional SQLite store) follows this schema so downstream analytics or search tools can query *"all appearances of person #1"*:
 
 ```json
 {
@@ -66,7 +66,7 @@ Each track segment emitted to `outputs/timeline.json` (and optional SQLite store
   "cameras": ["c0", "c1", "c2", "c3"],
   "global_tracks": [
     {
-      "global_id": 102,
+      "global_id": 1,
       "camera_id": "c0",
       "local_track_id": 7,
       "start_frame": 120,

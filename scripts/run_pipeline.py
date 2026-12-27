@@ -50,7 +50,7 @@ def main() -> int:
     payload = engine.timeline.export_json(timeline_json, cfg["dataset"]["name"], engine.cam_ids)
     engine.timeline.export_sqlite(timeline_db, payload)
 
-    # Track-2 query demonstration on the top cross-camera global ID
+    # Timeline query demonstration on the top cross-camera global ID
     cross_ids = [
         gid for gid, ident in sorted(engine.reid_manager.identities.items()) if len(ident.cameras_seen) >= 2
     ]
@@ -76,7 +76,7 @@ def main() -> int:
     rs = summary["reid_stats"]
     print(f"       Global IDs={rs['num_global_ids']} | Cross-cam={rs['cross_cam_ids']} | Collisions={rs['same_cam_collisions']} | ReID skip={rs['reid_skip_ratio']*100:.1f}%")
     print(f"       Timeline: {timeline_json} ({len(payload['global_tracks'])} segments) | SQLite: {timeline_db}")
-    print(f"       Track-2 query 'person #{sample_gid}': {sample_appearances}")
+    print(f"       Timeline query 'person #{sample_gid}': {sample_appearances}")
     return 0
 
 

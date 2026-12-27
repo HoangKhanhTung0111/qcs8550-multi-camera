@@ -1,4 +1,4 @@
-"""Track-2-ready Unified Trajectory Timeline exporter (JSON + indexed SQLite)."""
+"""Unified Trajectory Timeline exporter (JSON + indexed SQLite)."""
 
 from __future__ import annotations
 
@@ -209,7 +209,7 @@ class TimelineBuilder:
 
 
 def query_person_appearances(db_path: str | Path, global_id: int) -> List[Dict[str, Any]]:
-    """Track-2 helper: return all camera appearances and time intervals for a given global_id."""
+    """Query helper: return all camera appearances and time intervals for a given global_id."""
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     try:
