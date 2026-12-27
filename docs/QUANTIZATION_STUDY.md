@@ -138,8 +138,26 @@ To eliminate any train/test leakage, we extracted `1,800` distillation crops **s
 
 ---
 
-## 7. Kaggle GPU Pipeline (`YOLO11n` `SiLU → ReLU6` + Split-Head ONNX)
+## 7. `YOLO11n` (`SiLU → ReLU`) Distillation & Full `W4A8` QAT Verified on QCS8550
 
-To eliminate the **`37.5%` unfused `SiLU` HVX bottleneck** discovered in Section 4 (requires COCO GPU fine-tuning beyond laptop VRAM), a ready-to-push Kaggle GPU job is staged under [kaggle/yolo11n_relu6_w4a8/](../kaggle/yolo11n_relu6_w4a8/README.md):
-- Replaces every `nn.SiLU` in `YOLO11n` with HTP-fusable `nn.ReLU6`, fine-tunes on GPU (`coco128.yaml` quick check or `coco.yaml` full run), and exports static Split-Head ONNX (`yolo11n_relu6_640_split.onnx`) ready for QCS8550 `QAIRT 2.48`.
-- **Next step once `~/.kaggle/kaggle.json` is configured:** `kaggle kernels push -p kaggle/yolo11n_relu6_w4a8`.
+To eliminate the **`37.5%` unfused `SiLU` HVX bottleneck** discovered in Section 4, we swapped all `77` shared `nn.SiLU` instances in `YOLO11n` with HTP-fusable `nn.ReLU` (avoiding `QAIRT 2.48` `Clip v13` warnings on `ReLU6`), ran **two-stage distillation (`21` epochs Stage 1, `l_cls=25.0`, `COCO val2017` `4,800/200` disjoint from EPFL & Wildtrack) + `W4A8` STE QAT (`6` epochs, all `87` trainable `Conv2d` snapped to exact `INT4 [-7..+7]`)** using [kaggle/yolo11n_relu6_w4a8/train_yolo11n_relu6_w4a8.py](../kaggle/yolo11n_relu6_w4a8/train_yolo11n_relu6_w4a8.py), and verified all `5` compiled binaries directly on **QCS8550 HTP v73 (`QAIRT 2.48`)**. Raw data: [results/yolo11n_relu_kaggle_study.md](../results/yolo11n_relu_kaggle_study.md) | [results/yolo11n_relu_kaggle_study.json](../results/yolo11n_relu_kaggle_study.json). *(Executed on local RTX 4050 while Kaggle kernel `hoangkhanhtung/yolo11n-relu-w4a8-qat-distillation-for-qcs8550` remained `QUEUED` ~45 min before turning `RUNNING`.)*
+
+### 7.1 Distillation & `W4A8` QAT Fidelity (`COCO val2017` & `EPFL 6p` Indoor FP32)
+- **Stage 1 (`SiLU → ReLU` FP32):** Zero-shot `P=0.000 / R=0.000 / F1=0.000` → `200` COCO `val2017` **`P=0.745 / R=0.861 / F1=0.799 / IoU=0.874 / MAE=4.04 px`** (`ep 06`: `IoU=0.878 / MAE=3.93 px / cos=0.9875`); `EPFL 6p` `48` indoor frames **`P=0.9314 / R=0.9760 / IoU=0.9284 / MAE=1.55 px`**. Exported static Split-Head ONNX (`Relu=77, Sigmoid=1, Clip=0`, `fuse mean diff=1.21e-06`).
+- **Stage 2 (`W4A8` STE QAT, `87` Conv2d snapped `INT4 [-7..+7]`):** Calibrated pre-QAT `P=0.398 / R=0.095 / F1=0.154` → best `COCO val2017` **`P=0.755 / R=0.801 / F1=0.777 / IoU=0.825 / cos=0.9853`** (`ep 06`: `R=0.853 / MAE=5.45 px`).
+
+### 7.2 QCS8550 HTP v73 Before → After (`qnn-profile-viewer`, Pinned `cpu5`)
+
+| Variant | Size | Spill | HTP Accel (`µs`) | Fused Conv+Act (`µs`) | Raw (ms) | P / R / IoU vs `SiLU FP32` | Box MAE | `EPFL 6p` Agg FPS |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: |
+| `SiLU W8A8` (Stock NCHW) | 3.09 MB | 0.00 MB | 3,338 | 1,901 (`56.9%`, `155+85` ops) | 4.35 | `1.0000 / 1.0000 / 0.8868` | 2.44 px | 202.2 (`HOTA 43.13%`) |
+| **`ReLU W8A8` (NCHW)** | **2.95 MB** | **0.00 MB** | **2,513 (`-24.7%`)** | **799 (`-58.0%`, `78` ops)** | **3.57** | `0.9205 / 0.9701 / 0.8703` | 2.94 px | **221.8 (`+9.7%`, `55.4` sync)** |
+| **`ReLU W8A8` (NHWC)** ⭐ | **2.92 MB** | **0.00 MB** | **2,005 (`-39.9%`)** | **708 (`-62.8%`, `0.0%` `images_0231`)** | 5.15\* | `0.9205 / 0.9701 / 0.8703` | 2.94 px | — |
+| `ReLU MPQ-Slim` (NCHW) | 3.00 MB | 0.00 MB | — | — | 3.94 | **`0.9253 / 0.9641 / 0.9205`** | **1.77 px** | **217.1 (`54.3` sync)** |
+| `SiLU W4A8` (Naive PTQ) | 1.90 MB | 0.00 MB | — | — | 4.33 | `0.0000 / 0.0000 / 0.0000` | — | — (collapse) |
+| `ReLU W4A8` (Naive PTQ) | 1.77 MB | 0.00 MB | — | — | 3.53 | `0.0000 / 0.0000 / 0.0000` | — | `331.9` (`0.00% HOTA`) |
+| **`ReLU W4A8` (QAT)** | **1.77 MB (`-42.7%`)** | **0.00 MB** | **2,497 (`-25.2%`)** | **794 (`78` ops)** | **3.74** | **`0.6468 / 0.9102 / 0.7420`** | 6.05 px | `191.5` (`HOTA 13.75%`) |
+
+> \*`NHWC` achieves **`2,005 µs` (`1,942 µs` no-wait) on HTP v73** — **`1.67×` faster than stock `YOLO11n-SiLU` (`3,338 µs`) and faster than `YOLOv8n-SiLU` (`2,303 µs`)**, while Python raw/E2E overhead still reflects NumPy `lb[:, :, ::-1]` channel-reversal copy. `qnn-profile-viewer` confirms HTP v73 **fuses `Conv2d + ReLU` into a single node named `/model.X/act/Relu`** (`Conv/DWConv` drops `19.4% → 0.2%`).
+>
+> **Honest Limitation & Next Step:** With only `21` epochs on `4,800` `COCO val2017` images (`Score SQNR 5.3 dB`), distilled `ReLU W8A8` loses tracking calibration (`HOTA 43.13% → 31.52%`, `MOTA 78.78% → 64.08%`), and `Full W4A8` (`YOLO11n-ReLU W4A8-QAT + OSNet-x1.0 W4A8-QAT`) rescues recall `0.0% → 91.0%` (`HOTA 0.00% → 13.75%`) but suffers FP flood (`P=0.6468`, `MOTA=-51.26%`, `IDSW=312`) at `conf=0.35`. Full `50`-epoch `COCO train2017` distillation + keeping final detection heads (`cv2.*.2`, `cv3.*.2`) at `W8` is the direct path to closing the accuracy gap at `2,005 µs`.
