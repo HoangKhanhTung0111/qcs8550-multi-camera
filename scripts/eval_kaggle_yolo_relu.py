@@ -136,6 +136,31 @@ def build_dynamic_mpq_slim_overrides(
     return out_json
 
 
+def build_head8_param_overrides(onnx_path: Path, out_json: Path) -> Path:
+    """Create AIMET quantization_overrides JSON keeping the 6 final detection head conv weights at INT8."""
+    import onnx
+
+    m = onnx.load(str(onnx_path))
+    suffixes = ("cv2.0.2", "cv2.1.2", "cv2.2.2", "cv3.0.2", "cv3.1.2", "cv3.2.2")
+    weight_names = sorted(
+        {
+            n.input[1]
+            for n in m.graph.node
+            if n.op_type == "Conv" and len(n.input) >= 2 and any(s in n.input[1] for s in suffixes)
+        }
+    )
+    if len(weight_names) != 6:
+        raise RuntimeError(f"Expected 6 head conv weights in {onnx_path}, found {len(weight_names)}: {weight_names}")
+    payload = {
+        "activation_encodings": {},
+        "param_encodings": {w: [{"bitwidth": 8, "dtype": "int"}] for w in weight_names},
+    }
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"[HEAD8] Wrote 6 INT8 head param overrides -> {out_json}: {weight_names}")
+    return out_json
+
+
 def run_mtmct_eval(
     label: str,
     det_bin: Path,
@@ -224,6 +249,7 @@ def main() -> int:
     models_dir = ROOT / "models"
     silu_onnx = models_dir / "yolo11n_640_split.onnx"
     relu_onnx = models_dir / "yolo11n_relu_640_split.onnx"
+    relu_head8_onnx = models_dir / "yolo11n_relu_w4a8_head8_640_split.onnx"
     relu_qat_onnx = models_dir / "yolo11n_relu_w4a8_qat_640_split.onnx"
     for p in (silu_onnx, relu_onnx, relu_qat_onnx):
         if not p.exists():
@@ -263,11 +289,19 @@ def main() -> int:
         work_dir, args.sdk_root, args.qairt_python, env, precision="w4a8", per_channel=True,
         cached_fp32_dlc=relu_fp32_dlc if relu_fp32_dlc.exists() else None,
     )
+    m_relu_w4a8_head8 = {"status": "skipped"}
+    if relu_head8_onnx.exists():
+        head8_ov = build_head8_param_overrides(relu_head8_onnx, work_dir / "y11_relu_w4a8_head8_overrides.json")
+        m_relu_w4a8_head8 = compile_variant(
+            "y11_relu_w4a8_head8", relu_head8_onnx, "images", "1,3,640,640", calib_nchw,
+            work_dir, args.sdk_root, args.qairt_python, env, precision="w4a8", per_channel=True,
+            overrides_json=head8_ov,
+        )
     m_relu_w4a8_qat = compile_variant(
         "y11_relu_w4a8_qat", relu_qat_onnx, "images", "1,3,640,640", calib_nchw,
         work_dir, args.sdk_root, args.qairt_python, env, precision="w4a8", per_channel=True,
     )
-    compiled = [m_relu_w8a8, m_relu_w8a8_nhwc, mpq_meta, m_relu_w4a8_ptq, m_relu_w4a8_qat]
+    compiled = [m_relu_w8a8, m_relu_w8a8_nhwc, mpq_meta, m_relu_w4a8_ptq, m_relu_w4a8_head8, m_relu_w4a8_qat]
     print("Compiled:", json.dumps(compiled, indent=2))
 
     # 2. Microbenchmark pinned to Prime core cpu5 (3.19 GHz) vs FP32 YOLO11n-SiLU reference
@@ -309,7 +343,8 @@ def main() -> int:
         benchmark_yolo_variant(m_relu_w8a8_nhwc, "ReLU W8A8 (Kaggle NHWC)", eval_frames, raw_inp, ref_boxes, ref_raw_outs, qnn_lib_dir, runner_lib, args.warmup, args.timed),
         benchmark_yolo_variant(mpq_meta, "ReLU MPQ-Slim (Kaggle NCHW)", eval_frames, raw_inp, ref_boxes, ref_raw_outs, qnn_lib_dir, runner_lib, args.warmup, args.timed),
         benchmark_yolo_variant(m_relu_w4a8_ptq, "ReLU W4A8 (Naive PTQ)", eval_frames, raw_inp, ref_boxes, ref_raw_outs, qnn_lib_dir, runner_lib, args.warmup, args.timed),
-        benchmark_yolo_variant(m_relu_w4a8_qat, "ReLU W4A8 (Kaggle QAT)", eval_frames, raw_inp, ref_boxes, ref_raw_outs, qnn_lib_dir, runner_lib, args.warmup, args.timed),
+        benchmark_yolo_variant(m_relu_w4a8_head8, "ReLU W4A8-Head8 (Kaggle v3 QAT)", eval_frames, raw_inp, ref_boxes, ref_raw_outs, qnn_lib_dir, runner_lib, args.warmup, args.timed),
+        benchmark_yolo_variant(m_relu_w4a8_qat, "ReLU W4A8 (Kaggle v3 QAT)", eval_frames, raw_inp, ref_boxes, ref_raw_outs, qnn_lib_dir, runner_lib, args.warmup, args.timed),
     ]
 
     # 3. Per-Op HTP v73 Cycle Profiling
@@ -318,7 +353,8 @@ def main() -> int:
         ("SiLU W8A8 (Stock NCHW)", models_dir / "yolo11n_int8_w8a8.bin", calib_nchw),
         ("ReLU W8A8 (Kaggle NCHW)", Path(m_relu_w8a8["bin_path"]) if m_relu_w8a8["status"] == "ok" else None, calib_nchw),
         ("ReLU W8A8 (Kaggle NHWC)", Path(m_relu_w8a8_nhwc["bin_path"]) if m_relu_w8a8_nhwc["status"] == "ok" else None, calib_nhwc),
-        ("ReLU W4A8 (Kaggle QAT)", Path(m_relu_w4a8_qat["bin_path"]) if m_relu_w4a8_qat["status"] == "ok" else None, calib_nchw),
+        ("ReLU W4A8-Head8 (Kaggle v3 QAT)", Path(m_relu_w4a8_head8["bin_path"]) if m_relu_w4a8_head8.get("status") == "ok" else None, calib_nchw),
+        ("ReLU W4A8 (Kaggle v3 QAT)", Path(m_relu_w4a8_qat["bin_path"]) if m_relu_w4a8_qat["status"] == "ok" else None, calib_nchw),
     ]
     profiles = []
     for label, bp, clist in prof_targets:
@@ -350,6 +386,7 @@ def main() -> int:
         ("ReLU W8A8 + OSNet W8A8", Path(m_relu_w8a8.get("bin_path", "")), osnet_w8a8),
         ("ReLU MPQ-Slim + OSNet W8A8", Path(mpq_meta.get("bin_path", "")), osnet_w8a8),
         ("ReLU W4A8-PTQ + OSNet W4A8-QAT", Path(m_relu_w4a8_ptq.get("bin_path", "")), osnet_w4a8_qat),
+        ("ReLU W4A8-Head8 + OSNet W4A8-QAT", Path(m_relu_w4a8_head8.get("bin_path", "")), osnet_w4a8_qat),
         ("ReLU W4A8-QAT + OSNet W4A8-QAT (FULL W4A8)", Path(m_relu_w4a8_qat.get("bin_path", "")), osnet_w4a8_qat),
     ]
     for label, d_bin, r_bin in combos:
