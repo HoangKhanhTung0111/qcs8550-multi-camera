@@ -18,6 +18,7 @@ Data source:
 from __future__ import annotations
 
 import copy
+import inspect
 import json
 import os
 import random
@@ -513,16 +514,16 @@ def export_split_onnx_direct(fused_model, out_onnx: Path, imgsz: int = 640) -> D
     with torch.no_grad():
         ref_b, ref_s = wrapper(dummy)
 
-    torch.onnx.export(
-        wrapper,
-        dummy,
-        str(out_onnx),
+    export_kw = dict(
         opset_version=17,
         input_names=["images"],
         output_names=["boxes", "scores"],
         do_constant_folding=True,
         dynamic_axes=None,
     )
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        export_kw["dynamo"] = False
+    torch.onnx.export(wrapper, dummy, str(out_onnx), **export_kw)
     onnx_model = onnx.load(str(out_onnx))
     onnx.checker.check_model(onnx_model)
     n_sigmoid = sum(1 for n in onnx_model.graph.node if n.op_type == "Sigmoid")
@@ -717,105 +718,134 @@ def main() -> int:
     val_ds = make_dataset(val_imgs, imgsz=imgsz, augment=False)
     val_loader = DataLoader(val_ds, batch_size=16, shuffle=False, num_workers=min(num_workers, 2), pin_memory=True)
 
-    # 2. Load frozen Teacher (FP32 YOLO11n SiLU) & Student (ReLU)
-    teacher = YOLO("yolo11n.pt").model.to(device).eval()
+    # 2. Load frozen Teacher (FP32 YOLO11n SiLU) — cache base weights under /tmp to keep /kaggle/working clean
+    base_pt = str(fallback_root / "yolo11n.pt") if fallback_root.exists() or str(fallback_root).startswith("/tmp") else "yolo11n.pt"
+    Path(base_pt).parent.mkdir(parents=True, exist_ok=True)
+    teacher = YOLO(base_pt).model.to(device).eval()
     for p in teacher.parameters():
         p.requires_grad_(False)
 
-    student = copy.deepcopy(YOLO("yolo11n.pt").model).to(device)
-    for pname, p in student.named_parameters():
-        p.requires_grad_("dfl.conv" not in pname)
-    n_replaced = replace_silu_with_relu(student)
-    n_rem = count_silu_attrs(student)
-    if n_rem != 0:
-        raise RuntimeError(f"Expected 0 remaining nn.SiLU, found {n_rem}")
-    print(f"[ARCH] Replaced {n_replaced} nn.SiLU attrs -> nn.ReLU(inplace=True) | remaining={n_rem}", flush=True)
+    # Auto-detect pre-trained Stage 1 fused checkpoint (skips 2.9h Stage 1 when mounted!)
+    s1_candidates = []
+    if os.environ.get("PRETRAINED_FUSED_S1", "").strip():
+        s1_candidates.append(Path(os.environ["PRETRAINED_FUSED_S1"].strip()))
+    s1_candidates.append(Path("/kaggle/input/yolo11n-relu-s1-fused-qcs8550/yolo11n_relu_s1_fused.pt"))
+    if Path("/kaggle/input").is_dir():
+        s1_candidates.extend(sorted(Path("/kaggle/input").glob("**/yolo11n_relu_s1_fused.pt")))
+    pretrained_s1_path = next((p for p in s1_candidates if p.exists()), None)
 
-    pre_distill = eval_against_teacher(teacher, student, val_loader, device)
-    print(f"[STAGE 0] Zero-shot SiLU->ReLU: {pre_distill}", flush=True)
-
-    # ------------------------------------------------------------------
-    # Stage 1: Multi-Scale SiLU -> ReLU Distillation (+ person-logit align)
-    # ------------------------------------------------------------------
-    opt1 = torch.optim.AdamW(student.parameters(), lr=float(os.environ.get("STAGE1_LR", "1e-3")), weight_decay=1e-4)
-    sched1 = torch.optim.lr_scheduler.CosineAnnealingLR(opt1, T_max=max(stage1_epochs, 1), eta_min=1e-5)
-    scaler = torch.amp.GradScaler("cuda", enabled=(device.type == "cuda"))
-
-    best_score = -1.0
-    best_state = None
-    best_metrics = pre_distill
     stage1_history: List[Dict] = []
+    if pretrained_s1_path is not None:
+        print(f"[STAGE 1] Loading pre-trained fused Stage 1 checkpoint: {pretrained_s1_path}", flush=True)
+        fused_relu = copy.deepcopy(YOLO(base_pt).model).cpu().eval()
+        n_replaced = replace_silu_with_relu(fused_relu)
+        n_rem = count_silu_attrs(fused_relu)
+        if n_rem != 0:
+            raise RuntimeError(f"Expected 0 remaining nn.SiLU, found {n_rem}")
+        fused_relu.fuse()
+        fused_relu.eval()
+        sd = torch.load(str(pretrained_s1_path), map_location="cpu")
+        fused_relu.load_state_dict(sd, strict=True)
+        fused_relu.to(device)
+        fuse_diff = 0.0
+        pre_distill = eval_against_teacher(teacher, fused_relu, val_loader, device)
+        best_metrics = pre_distill
+        print(f"[STAGE 1] Skipped training — verified loaded checkpoint on {len(val_imgs)} val images: {best_metrics}", flush=True)
+        s1_onnx_meta = export_split_onnx_direct(fused_relu, out_dir / "yolo11n_relu_640_split.onnx", imgsz=imgsz)
+    else:
+        student = copy.deepcopy(YOLO(base_pt).model).to(device)
+        for pname, p in student.named_parameters():
+            p.requires_grad_("dfl.conv" not in pname)
+        n_replaced = replace_silu_with_relu(student)
+        n_rem = count_silu_attrs(student)
+        if n_rem != 0:
+            raise RuntimeError(f"Expected 0 remaining nn.SiLU, found {n_rem}")
+        print(f"[ARCH] Replaced {n_replaced} nn.SiLU attrs -> nn.ReLU(inplace=True) | remaining={n_rem}", flush=True)
 
-    for ep in range(1, stage1_epochs + 1):
-        t_ep = time.time()
-        shard = rotating_shard(all_train_imgs, ep, train_subset)
-        train_ds = make_dataset(shard, imgsz=imgsz, augment=True)
-        train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=True, drop_last=True)
+        pre_distill = eval_against_teacher(teacher, student, val_loader, device)
+        print(f"[STAGE 0] Zero-shot SiLU->ReLU: {pre_distill}", flush=True)
 
-        student.train()
-        loss_sum = box_sum = cls_sum = plog_sum = feat_sum = 0.0
-        steps = 0
-        for imgs in train_loader:
-            imgs = imgs.to(device, non_blocking=True)
-            opt1.zero_grad(set_to_none=True)
-            with torch.no_grad():
-                t_out = teacher(imgs)
-            with torch.amp.autocast("cuda", enabled=(device.type == "cuda")):
-                s_out = student(imgs)
-            loss, lb, lc, lp, lf = distillation_loss(s_out, t_out)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt1)
-            torch.nn.utils.clip_grad_norm_(student.parameters(), 10.0)
-            scaler.step(opt1)
-            scaler.update()
+        # ------------------------------------------------------------------
+        # Stage 1: Multi-Scale SiLU -> ReLU Distillation (+ person-logit align)
+        # ------------------------------------------------------------------
+        opt1 = torch.optim.AdamW(student.parameters(), lr=float(os.environ.get("STAGE1_LR", "1e-3")), weight_decay=1e-4)
+        sched1 = torch.optim.lr_scheduler.CosineAnnealingLR(opt1, T_max=max(stage1_epochs, 1), eta_min=1e-5)
+        scaler = torch.amp.GradScaler("cuda", enabled=(device.type == "cuda"))
 
-            loss_sum += float(loss.item())
-            box_sum += float(lb.item())
-            cls_sum += float(lc.item())
-            plog_sum += float(lp.item())
-            feat_sum += float(lf.item())
-            steps += 1
-        sched1.step()
+        best_score = -1.0
+        best_state = None
+        best_metrics = pre_distill
 
-        row = {
-            "epoch": ep,
-            "imgs": len(shard),
-            "lr": round(float(opt1.param_groups[0]["lr"]), 6),
-            "loss": round(loss_sum / max(steps, 1), 4),
-            "box": round(box_sum / max(steps, 1), 4),
-            "cls": round(cls_sum / max(steps, 1), 4),
-            "plog": round(plog_sum / max(steps, 1), 4),
-            "feat": round(feat_sum / max(steps, 1), 4),
-            "sec": round(time.time() - t_ep, 1),
-        }
-        if ep in (1, 5, 10, 15, 20, stage1_epochs) or ep == stage1_epochs:
-            m = eval_against_teacher(teacher, student, val_loader, device)
-            row.update(m)
-            score = m["person_f1"] * 0.7 + m["mean_iou"] * 0.3
-            if score > best_score:
-                best_score = score
-                best_state = copy.deepcopy(student.state_dict())
-                best_metrics = m
-            print(
-                f"[S1 ep {ep:02d}/{stage1_epochs}] loss={row['loss']:.4f} (box={row['box']:.3f} cls={row['cls']:.3f} plog={row['plog']:.3f} feat={row['feat']:.3f}) | "
-                f"P={m['person_precision']:.3f} R={m['person_recall']:.3f} F1={m['person_f1']:.3f} "
-                f"IoU={m['mean_iou']:.3f} MAE={m['box_mae_px']:.2f}px cos={m['person_logit_cos']:.4f} ({row['sec']}s)",
-                flush=True,
-            )
-        else:
-            print(
-                f"[S1 ep {ep:02d}/{stage1_epochs}] loss={row['loss']:.4f} (box={row['box']:.3f} cls={row['cls']:.3f} plog={row['plog']:.3f} feat={row['feat']:.3f}) ({row['sec']}s)",
-                flush=True,
-            )
-        stage1_history.append(row)
+        for ep in range(1, stage1_epochs + 1):
+            t_ep = time.time()
+            shard = rotating_shard(all_train_imgs, ep, train_subset)
+            train_ds = make_dataset(shard, imgsz=imgsz, augment=True)
+            train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=True, drop_last=True)
 
-    if best_state is not None:
-        student.load_state_dict(best_state)
-    fused_relu = copy.deepcopy(student).to(device)
-    fuse_diff = fuse_yolo_check(fused_relu)
-    print(f"[FUSE] YOLO11n-ReLU Conv+BN fused | mean_diff={fuse_diff:.2e}", flush=True)
+            student.train()
+            loss_sum = box_sum = cls_sum = plog_sum = feat_sum = 0.0
+            steps = 0
+            for imgs in train_loader:
+                imgs = imgs.to(device, non_blocking=True)
+                opt1.zero_grad(set_to_none=True)
+                with torch.no_grad():
+                    t_out = teacher(imgs)
+                with torch.amp.autocast("cuda", enabled=(device.type == "cuda")):
+                    s_out = student(imgs)
+                loss, lb, lc, lp, lf = distillation_loss(s_out, t_out)
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt1)
+                torch.nn.utils.clip_grad_norm_(student.parameters(), 10.0)
+                scaler.step(opt1)
+                scaler.update()
 
-    s1_onnx_meta = export_split_onnx_direct(fused_relu, out_dir / "yolo11n_relu_640_split.onnx", imgsz=imgsz)
+                loss_sum += float(loss.item())
+                box_sum += float(lb.item())
+                cls_sum += float(lc.item())
+                plog_sum += float(lp.item())
+                feat_sum += float(lf.item())
+                steps += 1
+            sched1.step()
+
+            row = {
+                "epoch": ep,
+                "imgs": len(shard),
+                "lr": round(float(opt1.param_groups[0]["lr"]), 6),
+                "loss": round(loss_sum / max(steps, 1), 4),
+                "box": round(box_sum / max(steps, 1), 4),
+                "cls": round(cls_sum / max(steps, 1), 4),
+                "plog": round(plog_sum / max(steps, 1), 4),
+                "feat": round(feat_sum / max(steps, 1), 4),
+                "sec": round(time.time() - t_ep, 1),
+            }
+            if ep in (1, 5, 10, 15, 20, stage1_epochs) or ep == stage1_epochs:
+                m = eval_against_teacher(teacher, student, val_loader, device)
+                row.update(m)
+                score = m["person_f1"] * 0.7 + m["mean_iou"] * 0.3
+                if score > best_score:
+                    best_score = score
+                    best_state = copy.deepcopy(student.state_dict())
+                    best_metrics = m
+                print(
+                    f"[S1 ep {ep:02d}/{stage1_epochs}] loss={row['loss']:.4f} (box={row['box']:.3f} cls={row['cls']:.3f} plog={row['plog']:.3f} feat={row['feat']:.3f}) | "
+                    f"P={m['person_precision']:.3f} R={m['person_recall']:.3f} F1={m['person_f1']:.3f} "
+                    f"IoU={m['mean_iou']:.3f} MAE={m['box_mae_px']:.2f}px cos={m['person_logit_cos']:.4f} ({row['sec']}s)",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"[S1 ep {ep:02d}/{stage1_epochs}] loss={row['loss']:.4f} (box={row['box']:.3f} cls={row['cls']:.3f} plog={row['plog']:.3f} feat={row['feat']:.3f}) ({row['sec']}s)",
+                    flush=True,
+                )
+            stage1_history.append(row)
+
+        if best_state is not None:
+            student.load_state_dict(best_state)
+        fused_relu = copy.deepcopy(student).to(device)
+        fuse_diff = fuse_yolo_check(fused_relu)
+        print(f"[FUSE] YOLO11n-ReLU Conv+BN fused | mean_diff={fuse_diff:.2e}", flush=True)
+
+        s1_onnx_meta = export_split_onnx_direct(fused_relu, out_dir / "yolo11n_relu_640_split.onnx", imgsz=imgsz)
 
     # ------------------------------------------------------------------
     # Stage 2A: W4A8-Head8 QAT (81 INT4 convs + 6 tiny INT8 final head convs)

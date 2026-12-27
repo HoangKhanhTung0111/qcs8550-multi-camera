@@ -8,7 +8,10 @@
   "enable_gpu": true,
   "enable_tpu": false,
   "enable_internet": true,
-  "dataset_sources": ["awsaf49/coco-2017-dataset"],
+  "dataset_sources": [
+    "awsaf49/coco-2017-dataset",
+    "hoangkhanhtung/yolo11n-relu-s1-fused-qcs8550"
+  ],
   "competition_sources": [],
   "kernel_sources": []
 }
