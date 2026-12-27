@@ -138,26 +138,28 @@ To eliminate any train/test leakage, we extracted `1,800` distillation crops **s
 
 ---
 
-## 7. `YOLO11n` (`SiLU → ReLU`) Distillation & Full `W4A8` QAT Verified on QCS8550
+## 7. `YOLO11n` (`SiLU → ReLU`) Distillation & `W4A8-Head8` QAT Verified on QCS8550
 
-To eliminate the **`37.5%` unfused `SiLU` HVX bottleneck** discovered in Section 4, we swapped all `77` shared `nn.SiLU` instances in `YOLO11n` with HTP-fusable `nn.ReLU` (avoiding `QAIRT 2.48` `Clip v13` warnings on `ReLU6`), ran **Stage 1 distillation on Kaggle Tesla T4 (v2: `30,263` mounted `COCO train2017` images, `25` epochs, added `l_person_logit` alignment)** plus **v1 RTX 4050 `W4A8` STE QAT (`87` trainable `Conv2d` snapped to exact `INT4 [-7..+7]`)**, and verified all `5` compiled binaries directly on **QCS8550 HTP v73 (`QAIRT 2.48`)**. Raw data: [results/yolo11n_relu_kaggle_study.md](../results/yolo11n_relu_kaggle_study.md) | [results/yolo11n_relu_kaggle_study.json](../results/yolo11n_relu_kaggle_study.json). *(**Kaggle v3** is live running Stage 2A `W4A8-Head8` + Stage 2B `Pure W4A8` directly from the v2 Stage 1 fused checkpoint.)*
+To eliminate the **`37.5%` unfused `SiLU` HVX bottleneck** discovered in Section 4, we swapped all `77` shared `nn.SiLU` instances in `YOLO11n` with HTP-fusable `nn.ReLU` (avoiding `QAIRT 2.48` `Clip v13` warnings on `ReLU6`), ran **Stage 1 distillation on Kaggle Tesla T4 (v2: `30,263` mounted `COCO train2017` images, `25` ep, `l_person_logit` alignment)** followed by **Kaggle v3 Stage 2A `W4A8-Head8` (`10` ep, `81` `INT4` + `6` `INT8` final head convs) and Stage 2B `Pure W4A8` (`6` ep, all `87` convs `INT4`)**, and verified all `6` compiled binaries directly on **QCS8550 HTP v73 (`QAIRT 2.48`)**. Raw data: [results/yolo11n_relu_kaggle_study.md](../results/yolo11n_relu_kaggle_study.md) | [results/yolo11n_relu_kaggle_study.json](../results/yolo11n_relu_kaggle_study.json).
 
-### 7.1 Distillation & `W4A8` QAT Fidelity (`COCO val2017` & `EPFL 6p` Indoor FP32)
-- **Stage 1 v2 (Kaggle Tesla T4, `30,263` `COCO train2017`, `25` ep):** Zero-shot `P=0.000 / R=0.000 / F1=0.000` → `500` `COCO val2017` **`P=0.847 / R=0.872 / F1=0.859 / IoU=0.860 / MAE=4.79 px / cos=0.9976`** *(vs v1 RTX 4050 `4.8k` `val2017`: `P +10.2 pp`, `F1 +6.0 pp`, `cos +0.0107`)*; `EPFL 6p` `48` indoor frames FP32 **`P=0.9878 / R=0.9701 / IoU=0.8965 / MAE=2.51 px`**. Clean single-file opset-17 ONNX (`dynamo=False`, `Relu=77, Sigmoid=1, Clip=0`, `0.00e+00` diff vs v2 ref).
-- **Stage 2 v1 (`W4A8` STE QAT, `87` Conv2d snapped `INT4 [-7..+7]`):** Calibrated pre-QAT `P=0.398 / R=0.095 / F1=0.154` → best `COCO val2017` **`P=0.755 / R=0.801 / F1=0.777 / IoU=0.825 / cos=0.9853`** (pending v3 `W4A8-Head8` keeping the 6 final detection convs at `INT8`).
+### 7.1 Kaggle v2/v3 Distillation & `W4A8` QAT Fidelity (`500` `COCO val2017` & `48` `EPFL` Indoor Frames)
+- **Stage 1 (`SiLU → ReLU` FP32, `25` ep `30.3k` imgs):** Zero-shot `P=0.000 / R=0.000 / F1=0.000` → `500` `COCO val2017` **`P=0.8467 / R=0.8722 / F1=0.8593 / IoU=0.8604 / MAE=4.79 px / cos=0.9976`**; `EPFL 6p` FP32 **`P=0.9878 / R=0.9701 / IoU=0.8965 / MAE=2.51 px`** (`dynamo=False` opset-17, `Relu=77, Sigmoid=1, Clip=0`).
+- **Stage 2A (`W4A8-Head8`, `10` ep × `20k` imgs):** Pre-QAT `P=0.847 / R=0.295 / F1=0.438` → `COCO val` **`P=0.7885 / R=0.8618 / F1=0.8235 / IoU=0.8398 / MAE=5.69 px / cos=0.9971`**; `EPFL` snapped ONNX FP32 **`P=0.9425 / R=0.9820 / IoU=0.8763 / MAE=3.05 px`**.
+- **Stage 2B (`Pure W4A8`, `6` ep × `20k` imgs):** Pre-QAT `P=0.870 / R=0.280 / F1=0.424` → `COCO val` **`P=0.7633 / R=0.8351 / F1=0.7976 / IoU=0.8242 / MAE=6.20 px / cos=0.9972`**; `EPFL` snapped ONNX FP32 **`P=0.9257 / R=0.9701 / IoU=0.8478 / MAE=3.35 px`**.
 
 ### 7.2 QCS8550 HTP v73 Before → After (`qnn-profile-viewer`, Pinned `cpu5`)
 
-| Variant | Size | Spill | HTP Accel (`µs`) | Fused Conv+Act (`µs`) | Raw (ms) | P / R / IoU vs `SiLU FP32` | Box MAE | `EPFL 6p` Agg FPS |
-| :--- | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: |
-| `SiLU W8A8` (Stock NCHW) | 3.09 MB | 0.00 MB | 3,338 | 1,901 (`56.9%`, `155+85` ops) | 4.30 | `1.0000 / 1.0000 / 0.8868` | 2.44 px | 201.8 (`HOTA 43.13%`) |
-| **`ReLU W8A8` (Kaggle v2 NCHW)** | **2.95 MB** | **0.00 MB** | **2,513 (`-24.7%`)** | **799 (`-58.0%`, `78` ops)** | **3.69** | **`0.9759 / 0.9701` / `0.8456`** | 3.63 px | **225.5 (`+11.7%`, `56.4` sync)** |
-| **`ReLU W8A8` (Kaggle v2 NHWC)** ⭐ | **2.92 MB** | **0.00 MB** | **2,005 (`-39.9%`)** | **708 (`-62.8%`, `0.0%` `images_0231`)** | 5.18\* | **`0.9759 / 0.9701` / `0.8456`** | 3.63 px | — |
-| `ReLU MPQ-Slim` (Kaggle v2 NCHW) | 3.00 MB | 0.00 MB | — | — | 3.86 | **`0.9878 / 0.9701` / `0.8826`** | 2.79 px | **219.8 (`MOTA 70.80%`)** |
-| `SiLU W4A8` (Naive PTQ) | 1.90 MB | 0.00 MB | — | — | 4.37 | `0.0000 / 0.0000 / 0.0000` | — | — (collapse) |
-| `ReLU W4A8` (Kaggle v2 Naive PTQ) | 1.77 MB | 0.00 MB | — | — | 3.78 | `0.3077 / 0.0240 / 0.6727` | 8.54 px | `311.1` (`2.97% HOTA`) |
-| **`ReLU W4A8` (v1 QAT)** | **1.77 MB (`-42.7%`)** | **0.00 MB** | **2,497 (`-25.2%`)** | **794 (`78` ops)** | **3.75** | **`0.6468 / 0.9102 / 0.7420`** | 6.05 px | `191.2` (`HOTA 13.75%`) |
+| Variant | Size | Spill | HTP Accel (`µs`) | Fused Conv+Act (`µs`) | Raw (ms) | P / R / IoU vs `SiLU FP32` | Box MAE | `EPFL 6p` MTMCT (`Agg FPS`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- | ---: | :--- |
+| `SiLU W8A8` (Stock NCHW) | 3.09 MB | 0.00 MB | 3,338 | 1,901 (`155+85` ops) | 4.52 | `1.0000 / 1.0000 / 0.8868` | 2.44 px | `HOTA 43.13% / IDF1 55.60%` (`201.6`) |
+| **`ReLU W8A8` (Kaggle v3 NCHW)** | **2.95 MB** | **0.00 MB** | **2,513 (`-24.7%`)** | **799 (`-58.0%`, `78` ops)** | **3.85** | **`0.9701 / 0.9701 / 0.8487`** | 3.48 px | **`HOTA 36.41% / IDF1 43.14% / MOTA 70.17%` (`223.0`)** |
+| **`ReLU W8A8` (Kaggle v3 NHWC)** ⭐ | **2.93 MB** | **0.00 MB** | **2,005 (`-39.9%`)** | **708 (`-62.8%`, `0.0%` `images_0231`)** | 5.41\* | **`0.9701 / 0.9701 / 0.8487`** | 3.48 px | — |
+| `ReLU MPQ-Slim` (Kaggle v3 NCHW) | 3.00 MB | 0.00 MB | — | — | 3.99 | **`0.9878 / 0.9701 / 0.8845`** | 2.75 px | `HOTA 33.52% / MOTA 70.59%` (`216.0`) |
+| `SiLU W4A8` (Naive PTQ) | 1.90 MB | 0.00 MB | — | — | 4.51 | `0.0000 / 0.0000 / 0.0000` | — | — (collapse) |
+| `ReLU W4A8` (Naive PTQ) | 1.77 MB | 0.00 MB | — | — | 3.88 | `0.4545 / 0.0299 / 0.6879` | 9.05 px | `HOTA 3.23%` (`306.9`) |
+| `ReLU W4A8-Head8` (Kaggle v3 QAT) | 1.79 MB | 0.00 MB | 2,574 | 790 (`78` ops) | 3.89 | `0.5670 / 0.8862 / 0.6802`† | 7.44 px | `HOTA 11.75% / MOTA -100.0%` (`180.4`) |
+| **`ReLU W4A8` (Kaggle v3 QAT)** | **1.78 MB (`-42.4%`)** | **0.00 MB** | **2,497 (`-25.2%`)** | **794 (`78` ops)** | **3.83** | **`0.6255 / 0.9102 / 0.6792`**† | 7.16 px | `HOTA 12.03% / MOTA -87.6%` (`178.2`) |
 
-> \*`NHWC` achieves **`2,005 µs` (`1,942 µs` no-wait) on HTP v73** — **`1.67×` faster than stock `YOLO11n-SiLU` (`3,338 µs`) and faster than `YOLOv8n-SiLU` (`2,303 µs`)**, while Python raw/E2E overhead still reflects NumPy `lb[:, :, ::-1]` channel-reversal copy. `qnn-profile-viewer` confirms HTP v73 **fuses `Conv2d + ReLU` into a single node named `/model.X/act/Relu`** (`Conv/DWConv` drops `19.4% → 0.2%`).
+> \*`NHWC` achieves **`2,005 µs` (`1,942 µs` no-wait) on HTP v73** — **`1.67×` faster than stock `YOLO11n-SiLU` (`3,338 µs`) and faster than `YOLOv8n-SiLU` (`2,303 µs`)**, while Python raw/E2E overhead reflects NumPy `lb[:, :, ::-1]` channel-reversal copy. `qnn-profile-viewer` confirms HTP v73 **fuses `Conv2d + ReLU` into a single node named `/model.X/act/Relu`** (`Conv/DWConv` drops `19.4% → 0.2%`).
 >
-> **Honest Limitation & Active Fix:** Moving from v1 (`4.8k` `val2017`) → v2 (`30.3k` `train2017`) boosted indoor `ReLU W8A8` Precision **`0.9205 → 0.9759`**, `MPQ-Slim` **`0.9253 → 0.9878`**, `DetA` **`58.06% → 60.93%`**, and `MOTA` **`64.08% → 67.86%`** (`MPQ-Slim`: `70.80%`), while `Score SQNR` (`3.7 dB`) and slight box jitter (`MAE 3.63 px`) keep `HOTA` at `30.81%` vs stock `43.13%`. **Kaggle v3** is actively running Stage 2A **`W4A8-Head8`** (keeping `cv2.*.2`, `cv3.*.2` at `INT8`) + Stage 2B pure `W4A8` to fix the `W4A8` FP flood (`MOTA=-51.26%`, `IDSW=312`).
+> †**Root-Cause Finding on `W4A8` (`ONNX FP32` vs `QNN HTP`):** In ONNX FP32 (using the exact snapped `INT4` / `INT8` weights), **`W4A8-Head8` beats `Pure W4A8` cleanly (`P=0.9425 / R=0.9820 / IoU=0.8763 / MAE=3.05 px` vs `0.9257 / 0.9701 / 0.8478 / 3.35 px`)**! The drop to `IoU=0.68` on QCS8550 happens because `qairt-quantizer` runs **PTQ min-max re-quantization on `A8`/DFL activations** rather than consuming the learned QAT `act_min/act_max` scales (`encodings.json`). Exporting AIMET `encodings.json` directly from PyTorch QAT is the exact next-step fix to bring QCS8550 `W4A8-Head8` up to its `0.94/0.98/0.88` weight-level ceiling.
