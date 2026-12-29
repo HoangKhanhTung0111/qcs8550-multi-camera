@@ -18,7 +18,7 @@
     {
       "tag": "y11_relu_w8a8",
       "status": "ok",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
       "size_mb": 2.95,
       "vtcm_spill_bytes": 0,
       "vtcm_spill_mb": 0.0
@@ -26,7 +26,7 @@
     {
       "tag": "y11_relu_w8a8_nhwc",
       "status": "ok",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8_nhwc.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8_nhwc.bin",
       "size_mb": 2.93,
       "vtcm_spill_bytes": 0,
       "vtcm_spill_mb": 0.0
@@ -34,7 +34,7 @@
     {
       "tag": "y11_relu_mpq_slim",
       "status": "ok",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_mpq_slim.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_mpq_slim.bin",
       "size_mb": 3.0,
       "vtcm_spill_bytes": 0,
       "vtcm_spill_mb": 0.0
@@ -42,7 +42,7 @@
     {
       "tag": "y11_relu_w4a8_ptq",
       "status": "ok",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_ptq.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_ptq.bin",
       "size_mb": 1.77,
       "vtcm_spill_bytes": 0,
       "vtcm_spill_mb": 0.0
@@ -50,7 +50,7 @@
     {
       "tag": "y11_relu_w4a8_head8",
       "status": "ok",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_head8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_head8.bin",
       "size_mb": 1.79,
       "vtcm_spill_bytes": 0,
       "vtcm_spill_mb": 0.0
@@ -58,7 +58,7 @@
     {
       "tag": "y11_relu_w4a8_qat",
       "status": "ok",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_qat.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_qat.bin",
       "size_mb": 1.78,
       "vtcm_spill_bytes": 0,
       "vtcm_spill_mb": 0.0
@@ -69,7 +69,7 @@
       "label": "SiLU W8A8 (Stock NCHW)",
       "status": "ok",
       "tag": "yolo11n_int8_w8a8",
-      "bin_path": "/root/qcs8550-multi-camera/models/yolo11n_int8_w8a8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/models/yolo11n_int8_w8a8.bin",
       "size_mb": 3.09,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -117,7 +117,7 @@
       "label": "SiLU MPQ-Slim (Stock NCHW)",
       "status": "ok",
       "tag": "yolo11n_mpq_slim_nchw",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/quant_study/yolo11n_mpq_slim_nchw.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/quant_study/yolo11n_mpq_slim_nchw.bin",
       "size_mb": 3.13,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -165,7 +165,7 @@
       "label": "SiLU W4A8 (Naive PTQ)",
       "status": "ok",
       "tag": "y11_w4a8_pc",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/quant_study/y11_w4a8_pc.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/quant_study/y11_w4a8_pc.bin",
       "size_mb": 1.9,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -213,7 +213,7 @@
       "label": "ReLU W8A8 (Kaggle NCHW)",
       "status": "ok",
       "tag": "y11_relu_w8a8",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
       "size_mb": 2.95,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -261,7 +261,7 @@
       "label": "ReLU W8A8 (Kaggle NHWC)",
       "status": "ok",
       "tag": "y11_relu_w8a8_nhwc",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8_nhwc.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8_nhwc.bin",
       "size_mb": 2.93,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -309,7 +309,7 @@
       "label": "ReLU MPQ-Slim (Kaggle NCHW)",
       "status": "ok",
       "tag": "y11_relu_mpq_slim",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_mpq_slim.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_mpq_slim.bin",
       "size_mb": 3.0,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -357,7 +357,7 @@
       "label": "ReLU W4A8 (Naive PTQ)",
       "status": "ok",
       "tag": "y11_relu_w4a8_ptq",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_ptq.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_ptq.bin",
       "size_mb": 1.77,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -405,7 +405,7 @@
       "label": "ReLU W4A8-Head8 (Kaggle v3 QAT)",
       "status": "ok",
       "tag": "y11_relu_w4a8_head8",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_head8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_head8.bin",
       "size_mb": 1.79,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -453,7 +453,7 @@
       "label": "ReLU W4A8 (Kaggle v3 QAT)",
       "status": "ok",
       "tag": "y11_relu_w4a8_qat",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_qat.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_qat.bin",
       "size_mb": 1.78,
       "vtcm_spill_mb": 0.0,
       "input_dims": [

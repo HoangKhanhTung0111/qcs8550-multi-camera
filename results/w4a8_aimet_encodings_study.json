@@ -7,7 +7,7 @@
   "eval_frames": 48,
   "encoding_stats": {
     "head8_a8": {
-      "json_path": "/root/qcs8550-multi-camera/outputs/aimet_w4a8/enc_head8_a8.json",
+      "json_path": "/root/hkt/qcs8550-multi-camera/outputs/aimet_w4a8/enc_head8_a8.json",
       "mode": "head8",
       "add_mpq_head": false,
       "n_w4_convs": 81,
@@ -17,7 +17,7 @@
       "ref_model0_ch0_scale": 1.1862714
     },
     "head8_mpq": {
-      "json_path": "/root/qcs8550-multi-camera/outputs/aimet_w4a8/enc_head8_mpq.json",
+      "json_path": "/root/hkt/qcs8550-multi-camera/outputs/aimet_w4a8/enc_head8_mpq.json",
       "mode": "head8",
       "add_mpq_head": true,
       "n_w4_convs": 81,
@@ -27,7 +27,7 @@
       "ref_model0_ch0_scale": 1.1862714
     },
     "pure_w4_mpq": {
-      "json_path": "/root/qcs8550-multi-camera/outputs/aimet_w4a8/enc_pure_w4_mpq.json",
+      "json_path": "/root/hkt/qcs8550-multi-camera/outputs/aimet_w4a8/enc_pure_w4_mpq.json",
       "mode": "pure_w4",
       "add_mpq_head": true,
       "n_w4_convs": 87,
@@ -101,7 +101,7 @@
       "label": "SiLU W8A8 (Stock)",
       "status": "ok",
       "tag": "yolo11n_int8_w8a8",
-      "bin_path": "/root/qcs8550-multi-camera/models/yolo11n_int8_w8a8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/models/yolo11n_int8_w8a8.bin",
       "size_mb": 3.09,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -149,7 +149,7 @@
       "label": "ReLU W8A8 (v3 NCHW)",
       "status": "ok",
       "tag": "y11_relu_w8a8",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w8a8.bin",
       "size_mb": 2.95,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -197,7 +197,7 @@
       "label": "ReLU W4A8-Head8 (Old Override)",
       "status": "ok",
       "tag": "y11_relu_w4a8_head8",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_head8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/kaggle_yolo_relu/y11_relu_w4a8_head8.bin",
       "size_mb": 1.79,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -245,7 +245,7 @@
       "label": "ReLU W4A8-Head8 (AIMET A8)",
       "status": "ok",
       "tag": "y11_relu_h8_aimet_a8",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/aimet_w4a8/y11_relu_h8_aimet_a8.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/aimet_w4a8/y11_relu_h8_aimet_a8.bin",
       "size_mb": 1.79,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -293,7 +293,7 @@
       "label": "ReLU W4A8-Head8 (AIMET+MPQ16)",
       "status": "ok",
       "tag": "y11_relu_h8_aimet_mpq",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/aimet_w4a8/y11_relu_h8_aimet_mpq.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/aimet_w4a8/y11_relu_h8_aimet_mpq.bin",
       "size_mb": 1.85,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
@@ -341,7 +341,7 @@
       "label": "ReLU Pure-W4A8 (AIMET+MPQ16)",
       "status": "ok",
       "tag": "y11_relu_pw4_aimet_mpq",
-      "bin_path": "/root/qcs8550-multi-camera/outputs/aimet_w4a8/y11_relu_pw4_aimet_mpq.bin",
+      "bin_path": "/root/hkt/qcs8550-multi-camera/outputs/aimet_w4a8/y11_relu_pw4_aimet_mpq.bin",
       "size_mb": 1.83,
       "vtcm_spill_mb": 0.0,
       "input_dims": [
